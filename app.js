@@ -97,6 +97,7 @@ const nextPageButtonArrow = document.querySelector('.pagination__button--next')
 const pagesCount = document.querySelector('.pagination__count')
 
 let requestVersion = 0;
+
 //Блок 2. Запуск
 
 async function init() {
@@ -104,111 +105,19 @@ async function init() {
     renderGamesState()
 }
 
-function sliderInit() {
-    if (isSliderInitialized) {
-        return;
-    }
-
-    createSliderClones();
-
-    allCards = track.querySelectorAll('.game-card');
-
-    index = 2;
-    isAnimating = false;
-
-    updateSlider(false);
-
-    track.addEventListener('transitionend', handleSliderTransitionEnd);
-    next.addEventListener('click', handleNextClick);
-    prev.addEventListener('click', handlePrevClick);
-
-    isSliderInitialized = true;
-}
 
 init()
 
 
 //Блок 3. Управление приложением
 
-function handleSliderMediaChange() {
-    updateSliderCardClasses();
-
-    if (sliderMedia.matches) {
-        sliderInit();
-    } else {
-        sliderDestroy();
-    }
-}
-
 handleSliderMediaChange();
 
 sliderMedia.addEventListener('change', handleSliderMediaChange);
 
-function sliderDestroy() {
-    if (!isSliderInitialized) {
-        return;
-    }
 
-    track.removeEventListener('transitionend', handleSliderTransitionEnd);
-    next.removeEventListener('click', handleNextClick);
-    prev.removeEventListener('click', handlePrevClick);
 
-    const clones = track.querySelectorAll('.game-card--clone');
 
-    for (let i = 0; i < clones.length; i++) {
-        clones[i].remove();
-    }
-
-    for (let i = 0; i < trackCards.length; i++) {
-        trackCards[i].classList.remove('is-active');
-    }
-
-    track.style.removeProperty('transform');
-    track.classList.remove('is-jumping');
-
-    allCards = null;
-    index = 2;
-    isAnimating = false;
-    isSliderInitialized = false;
-}
-
-function handleSliderTransitionEnd(event) {
-    if (event.target !== track || event.propertyName !== 'transform') {
-        return;
-    }
-
-    if (index === 6) {
-        index = 2;
-        updateSlider(false);
-    }
-
-    if (index === 1) {
-        index = 5;
-        updateSlider(false);
-    }
-
-    isAnimating = false;
-}
-
-function handleNextClick() {
-    if (isAnimating) {
-        return;
-    }
-
-    isAnimating = true;
-    index++;
-    updateSlider();
-}
-
-function handlePrevClick() {
-    if (isAnimating) {
-        return;
-    }
-
-    isAnimating = true;
-    index--;
-    updateSlider();
-}
 
 apiForm.addEventListener("submit", function(event) {
     event.preventDefault();
@@ -419,21 +328,398 @@ nextPageButtonArrow.addEventListener('click', function() {
     }
 })
 
+function handleSliderMediaChange() {
+    updateSliderCardClasses();
+
+    if (sliderMedia.matches) {
+        sliderInit();
+    } else {
+        sliderDestroy();
+    }
+}
+
+function sliderDestroy() {
+    if (!isSliderInitialized) {
+        return;
+    }
+
+    track.removeEventListener('transitionend', handleSliderTransitionEnd);
+    next.removeEventListener('click', handleNextClick);
+    prev.removeEventListener('click', handlePrevClick);
+
+    const clones = track.querySelectorAll('.game-card--clone');
+
+    for (let i = 0; i < clones.length; i++) {
+        clones[i].remove();
+    }
+
+    for (let i = 0; i < trackCards.length; i++) {
+        trackCards[i].classList.remove('is-active');
+    }
+
+    track.style.removeProperty('transform');
+    track.classList.remove('is-jumping');
+
+    allCards = null;
+    index = 2;
+    isAnimating = false;
+    isSliderInitialized = false;
+}
+
+function handleSliderTransitionEnd(event) {
+    if (event.target !== track || event.propertyName !== 'transform') {
+        return;
+    }
+
+    if (index === 6) {
+        index = 2;
+        updateSlider(false);
+    }
+
+    if (index === 1) {
+        index = 5;
+        updateSlider(false);
+    }
+
+    isAnimating = false;
+}
+
+function handleNextClick() {
+    if (isAnimating) {
+        return;
+    }
+
+    isAnimating = true;
+    index++;
+    updateSlider();
+}
+
+function handlePrevClick() {
+    if (isAnimating) {
+        return;
+    }
+
+    isAnimating = true;
+    index--;
+    updateSlider();
+}
+
 function debounceQueryChange() {
     searchGames()
 }
 
-function applyState() {
-    const selectedGames = selectGames(currentGames, state);
-
-    updateUrl(state);
+function apiAutoConnect() {
+    currentApiKey = localStorage.getItem('igroteka:rawg-key')
+    if(currentApiKey) {
+        return connectToApi(currentApiKey)
+    }
+    else {
+        return
+    }
 }
-function renderGames() {
-    catalog.innerHTML = renderCatalog(currentGames);
-    gamesCount.textContent = `показанно ${currentGames.length} из ${totalGames}`
+
+function deleteApiKey() {
+    localStorage.removeItem('igroteka:rawg-key');
+    currentApiKey = null;
+    clearTimeout(debouncedSearch);
+    if(apiController) {
+        apiController.abort();
+        apiController = null;
+    }
+    if(searchController) {
+        searchController.abort();
+        searchController = null;
+    }
+
+    apiPassword.value = '';
+
+    gamesState = {
+        status: 'disconnected',
+        games: [],
+        count: 0,
+        next: null,
+        previous: null,
+        error: null,
+        errorType: null
+    };
+    renderGamesState()
+}
+
+async function connectToApi(apiKey) {
+    if(apiController) {
+        apiController.abort()
+    }
+    apiController = new AbortController();
+
+    gamesState.status = 'loading';
+    renderGamesState();
+    try {
+        let results = await loadDictionaries()
+        let dictionaries = results
+        rawgGenres = dictionaries.genres
+        rawgPlatforms = dictionaries.platforms
+
+
+        let sortedGenres = getSortedGenresOrPlatforms(rawgGenres)
+        let sortedPlatforms = getSortedGenresOrPlatforms(rawgPlatforms)
+
+        let genreNames = sortedGenres.map(function(genre) {
+            return genre.name
+        });
+        
+        let platformNames = sortedPlatforms.map(function(platform) {
+            return platform.name
+        });
+
+        const urlParams = getUrlParams()
+        state = paramsToState(genreNames, platformNames, urlParams) // Восстанавливаем состояние из URL
+        syncFormWithState(state) // Синхронизирует поля формы с состоянием приложения
+        updateUrl(state)
+
+        initializeCatalog(rawgGenres, rawgPlatforms)
+
+        searchGames(false)
+
+        apiPassword.value = ''
+    }
+    catch(error) {
+        if(error.name === 'AbortError') {
+            return
+        }
+        console.error(error);
+        gamesState.status = 'error';
+        gamesState.errorType = 'wrong-key';
+
+        renderGamesState();
+    }
+    finally {
+    }
+}
+
+async function searchGames(resetPage) {
+    let currentVersion = requestVersion;
+    
+    if(resetPage !== false) {
+        state.page = 1;
+    }
+
+    let currentState = {...state}
+    
+    updateUrl(state);
+    if(searchController) {
+        searchController.abort()
+    }
+    let controller = new AbortController();
+    searchController = controller
+
+    gamesState.status = 'loading';
+    gamesState.games = [];
+    gamesState.count = 0;
+    gamesState.next = null;
+    gamesState.previous = null;
+    gamesState.error = null;
+    gamesState.errorType = null;
+
+    renderGamesState();
+
+    try {
+        let url = createGameUrl(currentState, currentApiKey, rawgGenres, rawgPlatforms)
+        let data = await fetchData(url, controller.signal)
+        if(searchController !== controller) {
+            return
+        }
+        if(currentVersion !== requestVersion) {
+            return;
+        }
+        gamesState.games = data.results.map(function(rawGame) {
+                return normalizeGame(rawGame);
+            });
+        currentGames = gamesState.games;
+        gamesState.count = data.count
+        gamesState.next = data.next
+        gamesState.previous = data.previous
+
+        if(data.count === 0 && data.results.length === 0) {
+            gamesState.status = 'empty'
+        }
+        else if(data.count > 0 && data.results.length === 0) {
+            gamesState.status = 'error'
+        }
+        else {
+            gamesState.status = 'success'
+        }
+
+        renderGamesState()
+        }
+    catch(error) {
+        if(searchController !== controller) {
+        return;
+        }
+        if(currentVersion !== requestVersion) {
+            return;
+        }
+        if(error.name === 'AbortError') {
+            return
+        }
+        gamesState.error = error
+        if(error.status === 401) {
+            gamesState.status = 'error';
+            gamesState.errorType = 'wrong-key';
+        }
+        else if(error.status === 403) {
+            gamesState.status = 'error';
+            gamesState.errorType = 'wrong-key';
+        }
+        else if(error.status === 429) {
+            gamesState.status = 'error';
+            gamesState.errorType = 'timeout';
+        }
+        else if(error.status === 500) {
+            gamesState.status = 'error';
+            gamesState.errorType = 'timeout';
+        }
+        else if(error.status === 503) {
+            gamesState.status = 'error';
+            gamesState.errorType = 'timeout';
+        }
+        else if(error instanceof TypeError) {
+            gamesState.status = 'error';
+            gamesState.errorType = 'timeout';
+        }
+        else if(error instanceof SyntaxError) {
+            gamesState.status = 'error';
+            gamesState.errorType = 'timeout';
+        }
+        else {
+            gamesState.status = 'error';
+            gamesState.errorType = 'timeout';
+        }
+        renderGamesState();
+        console.error(error);
+        }
+}
+
+function initializeCatalog(genres, platforms) {
+    let sortedGenres = getSortedGenresOrPlatforms(genres)
+    let sortedPlatforms = getSortedGenresOrPlatforms(platforms)
+
+    renderPlatformsOrGenresOptions(sortedGenres, genresSelect);
+    renderPlatformsOrGenresOptions(sortedPlatforms, platformsSelect);
+
+    saveDictionaries()
+
+}
+
+async function loadDictionaries() {
+    let dictionaries = getLocalDictionaries();
+    if(dictionaries) {
+        let rawgGenres = dictionaries.genres
+        let rawgPlatforms = dictionaries.platforms
+
+        return {
+            genres: rawgGenres,
+            platforms: rawgPlatforms
+        }
+    }
+
+    let results = await Promise.all([
+        fetchGenres(),
+        fetchPlatforms(),
+    ])
+    rawgGenres = results[0]
+    rawgPlatforms = results[1]
+    saveDictionaries()
+
+    return {
+        genres: rawgGenres,
+        platforms: rawgPlatforms
+    }
+}
+
+async function fetchData(url, signal) {
+    let response = await fetch(url, { signal: signal });
+
+    if(!response.ok) {
+        let error = new Error('HTTP error:' + response.status)
+        error.status = response.status
+        throw error
+    }
+    
+    let data = await response.json()
+    return data
+}
+
+async function fetchGenres() {
+    let url = new URL('http://127.0.0.1:3000/api/genres');
+    url.searchParams.set('key', currentApiKey)
+
+    let rawgGenres = [];
+    let page = 1
+    let next = true 
+
+    while(next) {
+        url.searchParams.set('page', page)
+        let data = await fetchData(url, apiController.signal)
+        data = validatePaginatedResponse(data)
+        page++
+
+        rawgGenres.push(...data.results)
+
+        if(data.next === null) {
+            next = false
+        }
+    }
+
+    return rawgGenres 
+}
+
+async function fetchPlatforms() {
+    let url = new URL('http://127.0.0.1:3000/api/platforms');
+    url.searchParams.set('key', currentApiKey)
+
+    let rawgPlatforms = [];
+    let page = 1
+    let next = true 
+
+    while(next) {
+        url.searchParams.set('page', page)
+        let data = await fetchData(url, apiController.signal)
+        data = validatePaginatedResponse(data)
+        page++
+
+        rawgPlatforms.push(...data.results)
+
+        if(data.next === null) {
+            next = false
+        }
+    }
+
+    console.log(rawgPlatforms)
+    return rawgPlatforms
 }
 
 //Блок 4. Операции с интерфейсом и браузером
+
+function sliderInit() {
+    if (isSliderInitialized) {
+        return;
+    }
+
+    createSliderClones();
+
+    allCards = track.querySelectorAll('.game-card');
+
+    index = 2;
+    isAnimating = false;
+
+    updateSlider(false);
+
+    track.addEventListener('transitionend', handleSliderTransitionEnd);
+    next.addEventListener('click', handleNextClick);
+    prev.addEventListener('click', handlePrevClick);
+
+    isSliderInitialized = true;
+}
 
 function updateSlider(animate) {
     const cardWidth = trackCards[0].offsetWidth;
@@ -698,6 +984,112 @@ function renderPagination() {
     paginationContainer.classList.remove('is-hidden')
 }
 
+function renderGames() {
+    catalog.innerHTML = renderCatalog(currentGames);
+    gamesCount.textContent = `показанно ${currentGames.length} из ${totalGames}`
+}
+
+function renderCard(game) {
+    let safeImageUrl = getSafeImageUrl(game.background_image);
+
+    return `
+                <article class="game-card game-card--catalog" data-id="${game.id}">
+                    <div class="game-card__cover">
+                        <img 
+                            src="${escapeHTML(safeImageUrl)}"
+                            alt="Обложка игры ${escapeHTML(game.name)}" class="game-card__image">
+                        <span class="game-card__rating-badge">${escapeHTML(formatRating(game.rating))}</span>
+                    </div>
+                    <div class="game-card__content">
+                        <h3 class="game-card__title">${escapeHTML(game.name)}</h3>
+                        <div class="game-card__meta">
+                            <span class="game-card__released">${escapeHTML(formatYear(game.released))}</span>
+                            <span class="game-card__genre">${escapeHTML(getGenresOrPlatforms(game.genres))}</span>
+                            <span class="game-card__platform">${escapeHTML(getGenresOrPlatforms(game.platforms))}</span>
+                        </div>
+                    </div>
+                </article>
+            `;
+};
+
+function renderCatalog(games) {
+    if (games.length === 0) {
+        return `
+           <p class="games__grid__empty">По запросу ${escapeHTML(input.value)} ничего не найдено</p>
+        `;
+    }
+
+    let html = '';
+
+    for (let i = 0; i < games.length; i++) {
+        html += renderCard(games[i]);
+    }
+
+    return html;
+}
+
+function renderModalCard(game) {
+    let safeImageUrl = getSafeImageUrl(game.background_image);
+
+        const modalGame =  `
+                <article class="game-card game-card--featured game-card--modal" data-id="${game.id}">
+                    <div class="game-card__cover">
+                        <img 
+                            src="${escapeHTML(safeImageUrl)}"
+                            alt="Обложка игры ${escapeHTML(game.name)}" class="game-card__image">
+                        <span class="game-card__rating-badge">${escapeHTML(formatRating(game.rating))}</span>
+                    </div>
+                    <div class="game-card__content">
+                        <h3 class="game-card__title">${escapeHTML(game.name)}</h3>
+                        <div class="game-card__meta">
+                            <span class="game-card__released">${escapeHTML(game.released)}</span>
+                            <span class="game-card__genre">${escapeHTML(getGenresOrPlatforms(game.genres))}</span>
+                            <span class="game-card__platform">${escapeHTML(getGenresOrPlatforms(game.platforms))}</span>
+                        </div>
+                    </div>
+                </article>
+            `;
+        return modalGame
+
+}
+
+function renderPlatformsOrGenresOptions(property, select) {
+    for(let i = 0; i<property.length; i++){
+        const platformName = document.createElement('option')
+        platformName.value = property[i].name
+        platformName.classList.add('filter-form__option')
+        platformName.textContent = property[i].name
+        select.append(platformName)
+    }
+}
+
+function syncFormWithState(state) {
+    platformsSelect.value = state.platform 
+    genresSelect.value = state.genre 
+    input.value = state.query
+    sortFilteredGames.value = state.sort
+}
+
+function showApiMessage(type) {
+        apiApprowMessage.classList.remove('is-visible')
+        apiDeclineMessage.classList.remove('is-visible')
+        apiDisconnectedMessage.classList.remove('is-visible')   
+        apiStorageErrorMessage.classList.remove('is-visible')
+
+    if(type === 'approw') {
+        apiApprowMessage.classList.add('is-visible')
+    }
+    else if(type === 'decline') {
+        apiDeclineMessage.classList.add('is-visible')
+    }
+    else if(type === 'disconnected') {
+        apiDisconnectedMessage.classList.add('is-visible')
+    }
+    else if(type === 'storage-error') {
+        apiStorageErrorMessage.classList.add('is-visible')
+    }
+}
+
 function getAndSaveApiKey() {
     currentApiKey = apiPassword.value.trim()
     if(!currentApiKey){
@@ -705,171 +1097,6 @@ function getAndSaveApiKey() {
     }
     localStorage.setItem('igroteka:rawg-key', currentApiKey)
     return currentApiKey
-}
-
-function initializeCatalog(genres, platforms) {
-    let sortedGenres = getSortedGenresOrPlatforms(genres)
-    let sortedPlatforms = getSortedGenresOrPlatforms(platforms)
-
-    renderPlatformsOrGenresOptions(sortedGenres, genresSelect);
-    renderPlatformsOrGenresOptions(sortedPlatforms, platformsSelect);
-
-    saveDictionaries()
-
-}
-
-async function connectToApi(apiKey) {
-    if(apiController) {
-        apiController.abort()
-    }
-    apiController = new AbortController();
-
-    gamesState.status = 'loading';
-    renderGamesState();
-    try {
-        let results = await loadDictionaries()
-        let dictionaries = results
-        rawgGenres = dictionaries.genres
-        rawgPlatforms = dictionaries.platforms
-
-
-        let sortedGenres = getSortedGenresOrPlatforms(rawgGenres)
-        let sortedPlatforms = getSortedGenresOrPlatforms(rawgPlatforms)
-
-        let genreNames = sortedGenres.map(function(genre) {
-            return genre.name
-        });
-        
-        let platformNames = sortedPlatforms.map(function(platform) {
-            return platform.name
-        });
-
-        const urlParams = getUrlParams()
-        state = paramsToState(genreNames, platformNames, urlParams) // Восстанавливаем состояние из URL
-        syncFormWithState(state) // Синхронизирует поля формы с состоянием приложения
-        updateUrl(state)
-
-        initializeCatalog(rawgGenres, rawgPlatforms)
-
-        searchGames(false)
-
-        apiPassword.value = ''
-    }
-    catch(error) {
-        if(error.name === 'AbortError') {
-            return
-        }
-        console.error(error);
-        gamesState.status = 'error';
-        gamesState.errorType = 'wrong-key';
-
-        renderGamesState();
-    }
-    finally {
-    }
-}
-
-async function searchGames(resetPage) {
-    let currentVersion = requestVersion;
-    
-    if(resetPage !== false) {
-        state.page = 1;
-    }
-
-    let currentState = {...state}
-    
-    updateUrl(state);
-    if(searchController) {
-        searchController.abort()
-    }
-    let controller = new AbortController();
-    searchController = controller
-
-    gamesState.status = 'loading';
-    gamesState.games = [];
-    gamesState.count = 0;
-    gamesState.next = null;
-    gamesState.previous = null;
-    gamesState.error = null;
-    gamesState.errorType = null;
-
-    renderGamesState();
-
-    try {
-        let url = createGameUrl(currentState, currentApiKey, rawgGenres, rawgPlatforms)
-        let data = await fetchData(url, controller.signal)
-        if(searchController !== controller) {
-            return
-        }
-        if(currentVersion !== requestVersion) {
-            return;
-        }
-        gamesState.games = data.results.map(function(rawGame) {
-                return normalizeGame(rawGame);
-            });
-        currentGames = gamesState.games;
-        gamesState.count = data.count
-        gamesState.next = data.next
-        gamesState.previous = data.previous
-
-        if(data.count === 0 && data.results.length === 0) {
-            gamesState.status = 'empty'
-        }
-        else if(data.count > 0 && data.results.length === 0) {
-            gamesState.status = 'error'
-        }
-        else {
-            gamesState.status = 'success'
-        }
-
-        renderGamesState()
-        }
-    catch(error) {
-        if(searchController !== controller) {
-        return;
-        }
-        if(currentVersion !== requestVersion) {
-            return;
-        }
-        if(error.name === 'AbortError') {
-            return
-        }
-        gamesState.error = error
-        if(error.status === 401) {
-            gamesState.status = 'error';
-            gamesState.errorType = 'wrong-key';
-        }
-        else if(error.status === 403) {
-            gamesState.status = 'error';
-            gamesState.errorType = 'wrong-key';
-        }
-        else if(error.status === 429) {
-            gamesState.status = 'error';
-            gamesState.errorType = 'timeout';
-        }
-        else if(error.status === 500) {
-            gamesState.status = 'error';
-            gamesState.errorType = 'timeout';
-        }
-        else if(error.status === 503) {
-            gamesState.status = 'error';
-            gamesState.errorType = 'timeout';
-        }
-        else if(error instanceof TypeError) {
-            gamesState.status = 'error';
-            gamesState.errorType = 'timeout';
-        }
-        else if(error instanceof SyntaxError) {
-            gamesState.status = 'error';
-            gamesState.errorType = 'timeout';
-        }
-        else {
-            gamesState.status = 'error';
-            gamesState.errorType = 'timeout';
-        }
-        renderGamesState();
-        console.error(error);
-        }
 }
 
 function saveDictionaries() {
@@ -923,133 +1150,42 @@ function getLocalDictionaries() {
     }
 }
 
-function isValidateDictionaries(dictionaries) {
-    if(!dictionaries || typeof dictionaries !== 'object') {
-        return null
-    }
-        let genresValidate = Array.isArray(dictionaries.genres) && dictionaries.genres.every(function(genre) {
-            return typeof genre.name === 'string' && genre.name.trim() !== '' && Number.isFinite(genre.id)
-        })
-        let platformsValidate = Array.isArray(dictionaries.platforms) && dictionaries.platforms.every(function(platform) {
-            return typeof platform.name === 'string' && platform.name.trim() !== '' && Number.isFinite(platform.id)
-        })
-        let savedAt = dictionaries.savedAt
-        let cacheAge = Date.now() - savedAt
-        let timeValidate = Number.isFinite(savedAt) && Number.isFinite(cacheAge) && cacheAge >= 0 && cacheAge <= 24*60*60*1000
+function getUrlParams() {
+    const currentUrl = new URL(location.href);
+    const params = currentUrl.searchParams;
 
-        if(!genresValidate || !platformsValidate || !timeValidate) {
-            return null 
-        }
-        else {
-            return true
-        }
+    return params
 }
 
-async function loadDictionaries() {
-    let dictionaries = getLocalDictionaries();
-    if(dictionaries) {
-        let rawgGenres = dictionaries.genres
-        let rawgPlatforms = dictionaries.platforms
+function createUrlFromState(state, url) {
+    const newUrl = new URL(url);
+    const params = newUrl.searchParams;
+    const paramsObject = stateToParams(state);
+    const keys = Object.keys(paramsObject);
 
-        return {
-            genres: rawgGenres,
-            platforms: rawgPlatforms
-        }
+    const catalogParams = ['q', 'genre', 'platform', 'sort', 'page'];
+
+    for (let i = 0; i < catalogParams.length; i++) {
+        params.delete(catalogParams[i]);
     }
 
-    let results = await Promise.all([
-        fetchGenres(),
-        fetchPlatforms(),
-    ])
-    rawgGenres = results[0]
-    rawgPlatforms = results[1]
-    saveDictionaries()
+    for (let i = 0; i < keys.length; i++) {
+        const key = keys[i];
+        const value = paramsObject[key];
 
-    return {
-        genres: rawgGenres,
-        platforms: rawgPlatforms
+        params.set(key, value);
     }
+
+    return newUrl;
 }
 
-async function fetchData(url, signal) {
-    let response = await fetch(url, { signal: signal });
+function updateUrl(state) {
+    const newUrl = createUrlFromState(state, location.href);
 
-    if(!response.ok) {
-        let error = new Error('HTTP error:' + response.status)
-        error.status = response.status
-        throw error
-    }
-    
-    let data = await response.json()
-    return data
+    history.replaceState(null, '', newUrl);
 }
 
-async function fetchGenres() {
-    let url = new URL('http://127.0.0.1:3000/api/genres');
-    url.searchParams.set('key', currentApiKey)
-
-    let rawgGenres = [];
-    let page = 1
-    let next = true 
-
-    while(next) {
-        url.searchParams.set('page', page)
-        let data = await fetchData(url, apiController.signal)
-        data = validatePaginatedResponse(data)
-        page++
-
-        rawgGenres.push(...data.results)
-
-        if(data.next === null) {
-            next = false
-        }
-    }
-
-    return rawgGenres 
-}
-
-async function fetchPlatforms() {
-    let url = new URL('http://127.0.0.1:3000/api/platforms');
-    url.searchParams.set('key', currentApiKey)
-
-    let rawgPlatforms = [];
-    let page = 1
-    let next = true 
-
-    while(next) {
-        url.searchParams.set('page', page)
-        let data = await fetchData(url, apiController.signal)
-        data = validatePaginatedResponse(data)
-        page++
-
-        rawgPlatforms.push(...data.results)
-
-        if(data.next === null) {
-            next = false
-        }
-    }
-
-    console.log(rawgPlatforms)
-    return rawgPlatforms
-}
-
-function validatePaginatedResponse(data) {
-    if(!data || typeof data !== 'object') {
-        throw new Error('Некорректный формат данных')
-    }
-    
-    let validDataResult = Array.isArray(data.results)
-    let validDataCount = Number.isInteger(data.count) && data.count >= 0
-    let validDataNext = typeof data.next === 'string' || data.next === null
-    let validDataPrevious = typeof data.previous === 'string' || data.previous === null
-    
-    if(validDataResult && validDataCount && validDataNext && validDataPrevious) {
-        return data
-    }
-    else {
-        throw new Error('Структура полученных данных поврежденна')
-    }
-}
+//Блок 5. Чистая прикладная логика
 
 function normalizeGame(rawGame) {
     let normalizedGame = {
@@ -1075,63 +1211,6 @@ function normalizeGame(rawGame) {
         })
 
     return normalizedGame
-}
-
-function showApiMessage(type) {
-        apiApprowMessage.classList.remove('is-visible')
-        apiDeclineMessage.classList.remove('is-visible')
-        apiDisconnectedMessage.classList.remove('is-visible')   
-        apiStorageErrorMessage.classList.remove('is-visible')
-
-    if(type === 'approw') {
-        apiApprowMessage.classList.add('is-visible')
-    }
-    else if(type === 'decline') {
-        apiDeclineMessage.classList.add('is-visible')
-    }
-    else if(type === 'disconnected') {
-        apiDisconnectedMessage.classList.add('is-visible')
-    }
-    else if(type === 'storage-error') {
-        apiStorageErrorMessage.classList.add('is-visible')
-    }
-}
-
-function apiAutoConnect() {
-    currentApiKey = localStorage.getItem('igroteka:rawg-key')
-    if(currentApiKey) {
-        return connectToApi(currentApiKey)
-    }
-    else {
-        return
-    }
-}
-
-function deleteApiKey() {
-    localStorage.removeItem('igroteka:rawg-key');
-    currentApiKey = null;
-    clearTimeout(debouncedSearch);
-    if(apiController) {
-        apiController.abort();
-        apiController = null;
-    }
-    if(searchController) {
-        searchController.abort();
-        searchController = null;
-    }
-
-    apiPassword.value = '';
-
-    gamesState = {
-        status: 'disconnected',
-        games: [],
-        count: 0,
-        next: null,
-        previous: null,
-        error: null,
-        errorType: null
-    };
-    renderGamesState()
 }
 
 function createGameUrl(state, apiKey, genres, platforms) {
@@ -1176,116 +1255,45 @@ function createGameUrl(state, apiKey, genres, platforms) {
     return url
 }
 
-function renderCard(game) {
-    let safeImageUrl = getSafeImageUrl(game.background_image);
-
-    return `
-                <article class="game-card game-card--catalog" data-id="${game.id}">
-                    <div class="game-card__cover">
-                        <img 
-                            src="${escapeHTML(safeImageUrl)}"
-                            alt="Обложка игры ${escapeHTML(game.name)}" class="game-card__image">
-                        <span class="game-card__rating-badge">${escapeHTML(formatRating(game.rating))}</span>
-                    </div>
-                    <div class="game-card__content">
-                        <h3 class="game-card__title">${escapeHTML(game.name)}</h3>
-                        <div class="game-card__meta">
-                            <span class="game-card__released">${escapeHTML(formatYear(game.released))}</span>
-                            <span class="game-card__genre">${escapeHTML(getGenresOrPlatforms(game.genres))}</span>
-                            <span class="game-card__platform">${escapeHTML(getGenresOrPlatforms(game.platforms))}</span>
-                        </div>
-                    </div>
-                </article>
-            `;
-};
-
-function renderCatalog(games) {
-    if (games.length === 0) {
-        return `
-           <p class="games__grid__empty">По запросу ${escapeHTML(input.value)} ничего не найдено</p>
-        `;
+function validatePaginatedResponse(data) {
+    if(!data || typeof data !== 'object') {
+        throw new Error('Некорректный формат данных')
     }
-
-    let html = '';
-
-    for (let i = 0; i < games.length; i++) {
-        html += renderCard(games[i]);
-    }
-
-    return html;
-}
-
-function getSafeImageUrl(value) {
-    let imageUrl;
-    let currentProtokol;
-    let isValidUrl = false;
-
-    try {
-        imageUrl = new URL(value)
-        currentProtokol = imageUrl.protocol === 'https:'
-        isValidUrl = true
-    }
-    catch(error) {        
-        console.log('Некорректный URL');
-    } 
-
-    if(imageUrl && currentProtokol && isValidUrl) {
-        return value
+    
+    let validDataResult = Array.isArray(data.results)
+    let validDataCount = Number.isInteger(data.count) && data.count >= 0
+    let validDataNext = typeof data.next === 'string' || data.next === null
+    let validDataPrevious = typeof data.previous === 'string' || data.previous === null
+    
+    if(validDataResult && validDataCount && validDataNext && validDataPrevious) {
+        return data
     }
     else {
-        return imageUrl.href
+        throw new Error('Структура полученных данных поврежденна')
     }
 }
 
-function renderModalCard(game) {
-    let safeImageUrl = getSafeImageUrl(game.background_image);
-
-        const modalGame =  `
-                <article class="game-card game-card--featured game-card--modal" data-id="${game.id}">
-                    <div class="game-card__cover">
-                        <img 
-                            src="${escapeHTML(safeImageUrl)}"
-                            alt="Обложка игры ${escapeHTML(game.name)}" class="game-card__image">
-                        <span class="game-card__rating-badge">${escapeHTML(formatRating(game.rating))}</span>
-                    </div>
-                    <div class="game-card__content">
-                        <h3 class="game-card__title">${escapeHTML(game.name)}</h3>
-                        <div class="game-card__meta">
-                            <span class="game-card__released">${escapeHTML(game.released)}</span>
-                            <span class="game-card__genre">${escapeHTML(getGenresOrPlatforms(game.genres))}</span>
-                            <span class="game-card__platform">${escapeHTML(getGenresOrPlatforms(game.platforms))}</span>
-                        </div>
-                    </div>
-                </article>
-            `;
-        return modalGame
-
-}
-
-function renderPlatformsOrGenresOptions(property, select) {
-    for(let i = 0; i<property.length; i++){
-        const platformName = document.createElement('option')
-        platformName.value = property[i].name
-        platformName.classList.add('filter-form__option')
-        platformName.textContent = property[i].name
-        select.append(platformName)
+function isValidateDictionaries(dictionaries) {
+    if(!dictionaries || typeof dictionaries !== 'object') {
+        return null
     }
+        let genresValidate = Array.isArray(dictionaries.genres) && dictionaries.genres.every(function(genre) {
+            return typeof genre.name === 'string' && genre.name.trim() !== '' && Number.isFinite(genre.id)
+        })
+        let platformsValidate = Array.isArray(dictionaries.platforms) && dictionaries.platforms.every(function(platform) {
+            return typeof platform.name === 'string' && platform.name.trim() !== '' && Number.isFinite(platform.id)
+        })
+        let savedAt = dictionaries.savedAt
+        let cacheAge = Date.now() - savedAt
+        let timeValidate = Number.isFinite(savedAt) && Number.isFinite(cacheAge) && cacheAge >= 0 && cacheAge <= 24*60*60*1000
+
+        if(!genresValidate || !platformsValidate || !timeValidate) {
+            return null 
+        }
+        else {
+            return true
+        }
 }
-
-function getUrlParams() {
-    const currentUrl = new URL(location.href);
-    const params = currentUrl.searchParams;
-
-    return params
-}
-
-function syncFormWithState(state) {
-    platformsSelect.value = state.platform 
-    genresSelect.value = state.genre 
-    input.value = state.query
-    sortFilteredGames.value = state.sort
-}
-
 
 function paramsToState(genres, platforms, urlParams) {
     let paramsGenre = urlParams.get('genre');
@@ -1357,7 +1365,6 @@ function paramsToState(genres, platforms, urlParams) {
     return newState;
 }
 
-
 function stateToParams(state) {
     let newUrl = {}
         if(state.query !== '') {
@@ -1378,36 +1385,22 @@ function stateToParams(state) {
     return newUrl
 }
 
-function createUrlFromState(state, url) {
-    const newUrl = new URL(url);
-    const params = newUrl.searchParams;
-    const paramsObject = stateToParams(state);
-    const keys = Object.keys(paramsObject);
-
-    const catalogParams = ['q', 'genre', 'platform', 'sort', 'page'];
-
-    for (let i = 0; i < catalogParams.length; i++) {
-        params.delete(catalogParams[i]);
-    }
-
-    for (let i = 0; i < keys.length; i++) {
-        const key = keys[i];
-        const value = paramsObject[key];
-
-        params.set(key, value);
-    }
-
-    return newUrl;
+function getSortedGenresOrPlatforms(options) {
+    let seenIds = new Set()
+    let uniqueOptions = options.filter(function(option) {
+        if(!seenIds.has(option.id)) {
+            seenIds.add(option.id)
+            return true;
+        }
+        return false
+    })
+    let sortedOptionArray = [...uniqueOptions ]
+    sortedOptionArray.sort(function(a,b) {
+        return a.name.localeCompare(b.name);
+    })
+    return sortedOptionArray
 }
 
-function updateUrl(state) {
-    const newUrl = createUrlFromState(state, location.href);
-
-    history.replaceState(null, '', newUrl);
-}
-
-
-//Блок 5. Чистая прикладная логика
 function selectGames(games, state) {
     let selectedGames = games.filter(function(game) {
     let isNameMatch = game.name.toLowerCase().includes(state.query.trim().toLowerCase())
@@ -1420,7 +1413,7 @@ function selectGames(games, state) {
         );
     })
     return sortNewGamesArray(selectedGames, state)
-} 
+}
 
 function sortNewGamesArray(array, state) {
     let newArray = [...array]
@@ -1482,23 +1475,14 @@ function sortNewGamesArray(array, state) {
     return newArray;
 }
 
-function getSortedGenresOrPlatforms(options) {
-    let seenIds = new Set()
-    let uniqueOptions = options.filter(function(option) {
-        if(!seenIds.has(option.id)) {
-            seenIds.add(option.id)
-            return true;
-        }
-        return false
-    })
-    let sortedOptionArray = [...uniqueOptions ]
-    sortedOptionArray.sort(function(a,b) {
-        return a.name.localeCompare(b.name);
-    })
-    return sortedOptionArray
+function applyState() {
+    const selectedGames = selectGames(currentGames, state);
+
+    updateUrl(state);
 }
 
 //Блок 6. Общие вспомогательные функции
+
 function formatYear(released) {
     if(!released){
         return '';
@@ -1540,6 +1524,28 @@ function getGenresOrPlatforms(array) {
     }
     else{
         return array.join(' • ');
+    }
+}
+
+function getSafeImageUrl(value) {
+    let imageUrl;
+    let currentProtokol;
+    let isValidUrl = false;
+
+    try {
+        imageUrl = new URL(value)
+        currentProtokol = imageUrl.protocol === 'https:'
+        isValidUrl = true
+    }
+    catch(error) {        
+        console.log('Некорректный URL');
+    } 
+
+    if(imageUrl && currentProtokol && isValidUrl) {
+        return value
+    }
+    else {
+        return imageUrl.href
     }
 }
 
