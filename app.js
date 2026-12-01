@@ -1177,12 +1177,13 @@ function createGameUrl(state, apiKey, genres, platforms) {
 }
 
 function renderCard(game) {
+    let safeImageUrl = getSafeImageUrl(game.background_image);
 
     return `
                 <article class="game-card game-card--catalog" data-id="${game.id}">
                     <div class="game-card__cover">
                         <img 
-                            src="${escapeHTML(game.background_image)}"
+                            src="${escapeHTML(safeImageUrl)}"
                             alt="Обложка игры ${escapeHTML(game.name)}" class="game-card__image">
                         <span class="game-card__rating-badge">${escapeHTML(formatRating(game.rating))}</span>
                     </div>
@@ -1214,13 +1215,36 @@ function renderCatalog(games) {
     return html;
 }
 
+function getSafeImageUrl(value) {
+    let imageUrl;
+    let currentProtokol;
+    let isValidUrl = false;
+
+    try {
+        imageUrl = new URL(value)
+        currentProtokol = imageUrl.protocol === 'https:'
+        isValidUrl = true
+    }
+    catch(error) {        
+        console.log('Некорректный URL');
+    } 
+
+    if(imageUrl && currentProtokol && isValidUrl) {
+        return value
+    }
+    else {
+        return imageUrl.href
+    }
+}
 
 function renderModalCard(game) {
+    let safeImageUrl = getSafeImageUrl(game.background_image);
+
         const modalGame =  `
                 <article class="game-card game-card--featured game-card--modal" data-id="${game.id}">
                     <div class="game-card__cover">
                         <img 
-                            src="${escapeHTML(game.background_image)}"
+                            src="${escapeHTML(safeImageUrl)}"
                             alt="Обложка игры ${escapeHTML(game.name)}" class="game-card__image">
                         <span class="game-card__rating-badge">${escapeHTML(formatRating(game.rating))}</span>
                     </div>
