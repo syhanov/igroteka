@@ -381,6 +381,7 @@ function handleSliderTransitionEnd(event) {
         updateSlider(false);
     }
 
+    updateSliderCardFocus()
     isAnimating = false;
 }
 
@@ -402,6 +403,20 @@ function handlePrevClick() {
     isAnimating = true;
     index--;
     updateSlider();
+}
+
+function updateSliderCardFocus() {
+    const sliderRect = slider.getBoundingClientRect();
+
+    trackCards.forEach(function(card) {
+        const cardRect = card.getBoundingClientRect();
+
+        const isVisible =
+            cardRect.left < sliderRect.right &&
+            cardRect.right > sliderRect.left;
+
+        card.inert = !isVisible;
+    });
 }
 
 function debounceQueryChange() {
@@ -719,6 +734,7 @@ function sliderInit() {
     prev.addEventListener('click', handlePrevClick);
 
     isSliderInitialized = true;
+    updateSliderCardFocus();
 }
 
 function updateSlider(animate) {
@@ -767,6 +783,11 @@ function createSliderClones() {
     cloneRing.setAttribute('aria-hidden', 'true')
     cloneWitcher.setAttribute('aria-hidden', 'true')
     cloneCyberPunk.setAttribute('aria-hidden', 'true')
+
+    cloneMiami.inert = true;
+    cloneRing.inert = true;
+    cloneWitcher.inert = true;
+    cloneCyberPunk.inert = true;
 }
 
 function updateSliderCardClasses() {
