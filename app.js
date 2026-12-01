@@ -95,6 +95,8 @@ const paginationNumbers = document.querySelector('.pagination__pages')
 const prevPageButtonArrow = document.querySelector('.pagination__button--prev')
 const nextPageButtonArrow = document.querySelector('.pagination__button--next')
 const pagesCount = document.querySelector('.pagination__count')
+
+let requestVersion = 0;
 //Блок 2. Запуск
 
 async function init() {
@@ -236,12 +238,17 @@ apiDeleteButton.addEventListener('click', function() {
 })
 
 timeoutReconnectButton.addEventListener('click', function() {
+    debouncedSearch.cancel();
+    requestVersion += 1
     searchGames(false);
 })
 timeoutCheckKeyButton.addEventListener('click', function() {
     apiPassword.focus();
 })
 noMatchesDropFiltrsButton.addEventListener('click', function() {
+    debouncedSearch.cancel();
+    requestVersion += 1
+
     state.genre = '';
     state.platform = '';
     state.sort = 'default';
@@ -249,6 +256,9 @@ noMatchesDropFiltrsButton.addEventListener('click', function() {
     searchGames();
 })
 noMatchesShowAllGamesButton.addEventListener('click', function() {
+    debouncedSearch.cancel();
+    requestVersion += 1
+
     state.query = '';
     state.genre = '';
     state.platform = '';
@@ -270,12 +280,11 @@ catalog.addEventListener('click', function(event){
         return
     }
     const id = card.dataset.id
-    console.log('ID карточки:', id);
-console.log('Текущие игры:', currentGames);
+
     const game = currentGames.find(function(currentGame){
         return currentGame.id === Number(id)
     })
-    console.log(game)
+
     let modalGame = renderModalCard(game)
     modal.innerHTML = modalGame;
     overlay.classList.add('is-open')    
@@ -300,6 +309,8 @@ document.addEventListener('keydown', function(event){
 
 input.addEventListener('keydown', function(event){
         if(event.key === 'Escape'){
+        debouncedSearch.cancel()
+        requestVersion += 1
         input.value = '';
         state.query = '';
         searchGames();
@@ -308,7 +319,24 @@ input.addEventListener('keydown', function(event){
 })
 
 input.addEventListener('input', function(){
+    requestVersion += 1
     state.query = input.value
+    state.page = 1
+    updateUrl(state)
+
+    if(searchController) {
+        searchController.abort()
+    }
+
+    gamesState.games = [];
+    gamesState.count = 0;
+    gamesState.next = null;
+    gamesState.previous = null;
+    gamesState.error = null;
+    gamesState.errorType = null;
+    gamesState.status = 'loading'
+
+    renderGamesState()
     debouncedSearch()
 })
 
@@ -317,21 +345,32 @@ form.addEventListener('submit', function(event){
 })
 
 genresSelect.addEventListener('change', function() {
+    debouncedSearch.cancel()
+    requestVersion += 1
     state.genre = genresSelect.value
+  
     searchGames();
 })
 
 platformsSelect.addEventListener('change', function() {
+    debouncedSearch.cancel()
+    requestVersion += 1
     state.platform = platformsSelect.value
+   
     searchGames();
 })
 
 sortFilteredGames.addEventListener('change', function() {
+    debouncedSearch.cancel()
+    requestVersion += 1
     state.sort = sortFilteredGames.value
+   
     searchGames();
 })
 
 resetButton.addEventListener('click', function(event) {
+    debouncedSearch.cancel()
+    requestVersion += 1
     state.query = '';
     state.genre = '';
     state.platform = '';
@@ -340,6 +379,7 @@ resetButton.addEventListener('click', function(event) {
 })
 
 paginationNumbers.addEventListener('click', function(event) {
+    
     if(gamesState.status === 'loading') {
         return;
     }
@@ -350,21 +390,30 @@ paginationNumbers.addEventListener('click', function(event) {
     if(isNaN(+currentButton.textContent)) {
         return;
     }
+    debouncedSearch.cancel()
+    requestVersion += 1
     state.page = +(currentButton.textContent)
+
     searchGames(false)
     currentButton.classList.add('pagination__button--active')
 })
 
 prevPageButtonArrow.addEventListener('click', function() {
     if(gamesState.previous) {
+        debouncedSearch.cancel()
+        requestVersion += 1   
         state.page -= 1
+
         searchGames(false)
         return
     }
 })
 nextPageButtonArrow.addEventListener('click', function() {
     if(gamesState.next) {
+        debouncedSearch.cancel()
+        requestVersion += 1   
         state.page += 1
+
         searchGames(false)
         return
     }
@@ -474,10 +523,12 @@ function renderGamesState() {
 
     switch(gamesState.status) {
         case 'loading':
+            form.inert = false
             catalogLoading.classList.remove('is-hidden')
             break;
 
         case 'success' :
+            form.inert = false
             catalog.innerHTML = renderCatalog(gamesState.games)
             gamesCount.textContent = `показанно ${gamesState.games.length} из ${gamesState.count}`
             gamesCount.classList.remove('is-hidden')
@@ -489,6 +540,7 @@ function renderGamesState() {
         
 
         case 'empty' :
+            form.inert = false
             noMatchesText.textContent = "«" + state.query + "»"
             gamesCount.classList.remove('is-hidden')
             catalogState.classList.remove('is-hidden')
@@ -497,6 +549,7 @@ function renderGamesState() {
 
         case 'error' :
             if(gamesState.errorType === 'timeout') {
+                form.inert = false
                         if(gamesState.error.status === 429) {
                             timeoutTextLabel.textContent = 'Превышен лимит запросов к RAWG API'
                             timeoutTextDescription.textContent = 'Сервер временно ограничил количество запросов. Подождите немного и повторите попытку позже.'
@@ -531,6 +584,7 @@ function renderGamesState() {
                 timeoutWrapper.classList.remove('is-hidden')
             }
             else if(gamesState.errorType === 'wrong-key') {
+                form.inert = false
                 if(gamesState.error.status === 401) {
                     wrongKeyTextLabel.textContent = 'Для загрузки каталога требуется активный API-ключ RAWG'
                     wrongKeyTextDescription.textContent = 'Сервер отклонил предоставленный API-ключ. Проверьте правильность токена и укажите действующий ключ в форме подключения выше.'
@@ -548,6 +602,7 @@ function renderGamesState() {
             }
             break;
         case 'disconnected':
+            form.inert = true
             catalogState.classList.remove('is-hidden');
             apiDisconnectedWrapper.classList.remove('is-hidden');
             showApiMessage('disconnected')
@@ -715,10 +770,14 @@ async function connectToApi(apiKey) {
 }
 
 async function searchGames(resetPage) {
+    let currentVersion = requestVersion;
+    
     if(resetPage !== false) {
         state.page = 1;
     }
 
+    let currentState = {...state}
+    
     updateUrl(state);
     if(searchController) {
         searchController.abort()
@@ -737,10 +796,13 @@ async function searchGames(resetPage) {
     renderGamesState();
 
     try {
-        let url = createGameUrl(state, currentApiKey, rawgGenres, rawgPlatforms)
+        let url = createGameUrl(currentState, currentApiKey, rawgGenres, rawgPlatforms)
         let data = await fetchData(url, controller.signal)
         if(searchController !== controller) {
             return
+        }
+        if(currentVersion !== requestVersion) {
+            return;
         }
         gamesState.games = data.results.map(function(rawGame) {
                 return normalizeGame(rawGame);
@@ -765,7 +827,9 @@ async function searchGames(resetPage) {
     catch(error) {
         if(searchController !== controller) {
         return;
-
+        }
+        if(currentVersion !== requestVersion) {
+            return;
         }
         if(error.name === 'AbortError') {
             return
@@ -1456,11 +1520,16 @@ function getGenresOrPlatforms(array) {
 }
 
 function debounce(fn, ms) {
-    let timer
-    return function(){
+    let timer;
+    let debounced = function(){
         clearTimeout(timer);
         timer = setTimeout(function (){
             fn()
         }, ms)
     }
+    debounced.cancel = function () {
+        clearTimeout(timer)
+        timer = null;
+    }
+    return debounced
 }
