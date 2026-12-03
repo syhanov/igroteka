@@ -805,12 +805,12 @@ function renderGamesState() {
                             timeoutTextDescription.textContent = 'Сервер временно не может обработать запрос. Подождите немного и попробуйте загрузить каталог снова.'
                             timeoutHttpStatus.textContent = 'HTTP 503 · Service Unavailable'
                         }
-                        else if(gamesState.error.status instanceof TypeError) {
+                        else if(gamesState.error instanceof TypeError) {
                             timeoutTextLabel.textContent = 'Не удалось связаться с RAWG API'
                             timeoutTextDescription.textContent = 'Проверьте подключение к интернету и попробуйте загрузить каталог повторно. Возможно, соединение с сервером было прервано.'
                             timeoutHttpStatus.textContent = 'Ошибка соединения'
                         }
-                        else if(gamesState.error.status instanceof SyntaxError) {
+                        else if(gamesState.error instanceof SyntaxError) {
                             timeoutTextLabel.textContent = 'Не удалось обработать ответ сервера'
                             timeoutTextDescription.textContent = 'RAWG API вернул данные в неожиданном формате. Попробуйте повторить запрос позже.'
                             timeoutHttpStatus.textContent = 'Invalid Response'
