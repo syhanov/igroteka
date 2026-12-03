@@ -121,11 +121,13 @@ sliderMedia.addEventListener('change', handleSliderMediaChange);
 apiForm.addEventListener("submit", function(event) {
     event.preventDefault();
 
-    currentApiKey = getAndSaveApiKey()
-
-    if(!currentApiKey) {
+    let newApiKey = getAndSaveApiKey()
+    
+    if(!newApiKey) {
         return
     }
+
+    currentApiKey = newApiKey;
     
     connectToApi(currentApiKey);
 })
@@ -1110,12 +1112,12 @@ function showApiMessage(type) {
 }
 
 function getAndSaveApiKey() {
-    currentApiKey = apiPassword.value.trim()
+    let apiKey = apiPassword.value.trim()
     if(!currentApiKey){
-        return
+        return null
     }
     localStorage.setItem('igroteka:rawg-key', currentApiKey)
-    return currentApiKey
+    return apiKey
 }
 
 function saveDictionaries() {
