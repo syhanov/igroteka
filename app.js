@@ -595,9 +595,9 @@ async function loadDictionaries(apiKey, signal) {
     }
 
     let results = await Promise.all([
-        fetchGenres(apiKey, signal),
-        fetchPlatforms(apiKey, signal),
-    ])
+        fetchDictionary('genres', apiKey, signal),
+        fetchDictionary('platforms', apiKey, signal)
+    ]);
 
     rawgGenres = results[0]
     rawgPlatforms = results[1]
@@ -622,11 +622,11 @@ async function fetchData(url, signal) {
     return data
 }
 
-async function fetchGenres(apiKey, signal) {
-    let url = new URL('http://127.0.0.1:3000/api/genres');
+async function fetchDictionary(dictionary, apiKey, signal) {
+    let url = new URL('http://127.0.0.1:3000/api/' + dictionary);
     url.searchParams.set('key', apiKey)
 
-    let rawgGenres = [];
+    let rawgDictionary = [];
     let page = 1
     let next = true 
 
@@ -636,39 +636,14 @@ async function fetchGenres(apiKey, signal) {
         data = validatePaginatedResponse(data)
         page++
 
-        rawgGenres.push(...data.results)
+        rawgDictionary.push(...data.results)
 
         if(data.next === null) {
             next = false
         }
     }
 
-    return rawgGenres 
-}
-
-async function fetchPlatforms(apiKey, signal) {
-    let url = new URL('http://127.0.0.1:3000/api/platforms');
-    url.searchParams.set('key', apiKey)
-
-    let rawgPlatforms = [];
-    let page = 1
-    let next = true 
-
-    while(next) {
-        url.searchParams.set('page', page)
-        let data = await fetchData(url, signal)
-        data = validatePaginatedResponse(data)
-        page++
-
-        rawgPlatforms.push(...data.results)
-
-        if(data.next === null) {
-            next = false
-        }
-    }
-
-    console.log(rawgPlatforms)
-    return rawgPlatforms
+    return rawgDictionary 
 }
 
 //Блок 4. Операции с интерфейсом и браузером
