@@ -926,17 +926,27 @@ function renderGames() {
     gamesCount.textContent = `показанно ${gamesState.games.length} из ${totalGames}`
 }
 
-function renderCard(game) {
+function renderCover(game) {
     let safeImageUrl = getSafeImageUrl(game.background_image);
 
     return `
+        <div class="game-card__cover">
+            <img 
+                src="${escapeHTML(safeImageUrl)}"
+                alt="Обложка игры ${escapeHTML(game.name)}"
+                class="game-card__image">
+            <span class="game-card__rating-badge">
+                ${escapeHTML(formatRating(game.rating))}
+            </span>
+        </div>
+    `;
+}
+
+function renderCard(game) {
+
+    return `
                 <article class="game-card game-card--catalog" data-id="${game.id}">
-                    <div class="game-card__cover">
-                        <img 
-                            src="${escapeHTML(safeImageUrl)}"
-                            alt="Обложка игры ${escapeHTML(game.name)}" class="game-card__image">
-                        <span class="game-card__rating-badge">${escapeHTML(formatRating(game.rating))}</span>
-                    </div>
+                    ${renderCover(game)}
                     <div class="game-card__content">
                         <h3 class="game-card__title">${escapeHTML(game.name)}</h3>
                         <div class="game-card__meta">
@@ -966,16 +976,10 @@ function renderCatalog(games) {
 }
 
 function renderModalCard(game) {
-    let safeImageUrl = getSafeImageUrl(game.background_image);
 
         const modalGame =  `
                 <article class="game-card game-card--featured game-card--modal" data-id="${game.id}">
-                    <div class="game-card__cover">
-                        <img 
-                            src="${escapeHTML(safeImageUrl)}"
-                            alt="Обложка игры ${escapeHTML(game.name)}" class="game-card__image">
-                        <span class="game-card__rating-badge">${escapeHTML(formatRating(game.rating))}</span>
-                    </div>
+                    ${renderCover(game)}
                     <div class="game-card__content">
                         <h3 class="game-card__title">${escapeHTML(game.name)}</h3>
                         <div class="game-card__meta">
