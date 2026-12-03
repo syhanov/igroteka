@@ -149,7 +149,8 @@ apiDeleteButton.addEventListener('click', function() {
 
 timeoutReconnectButton.addEventListener('click', function() {
     cancelPendingSearch()
-    searchGames(false);
+    state.page = 1;
+    searchGames();
 })
 timeoutCheckKeyButton.addEventListener('click', function() {
     apiPassword.focus();
@@ -285,7 +286,7 @@ paginationNumbers.addEventListener('click', function(event) {
     cancelPendingSearch()
     state.page = +(currentButton.textContent)
 
-    searchGames(false)
+    searchGames()
     currentButton.classList.add('pagination__button--active')
 })
 
@@ -294,7 +295,7 @@ prevPageButtonArrow.addEventListener('click', function() {
         cancelPendingSearch() 
         state.page -= 1
 
-        searchGames(false)
+        searchGames()
         return
     }
 })
@@ -303,7 +304,7 @@ nextPageButtonArrow.addEventListener('click', function() {
         cancelPendingSearch()  
         state.page += 1
 
-        searchGames(false)
+        searchGames()
         return
     }
 })
@@ -479,8 +480,8 @@ async function connectToApi(apiKey) {
         updateUrl(state)
 
 
-
-        searchGames(false)
+        state.page = 1;
+        searchGames()
 
         apiPassword.value = ''
     }
@@ -498,13 +499,8 @@ async function connectToApi(apiKey) {
     }
 }
 
-async function searchGames(resetPage) {
+async function searchGames() {
     let currentVersion = requestVersion;
-    
-    if(resetPage !== false) {
-        state.page = 1;
-    }
-
     let currentState = {...state}
     
     updateUrl(state);
