@@ -450,11 +450,11 @@ async function connectToApi(apiKey) {
         apiController.abort()
     }
     apiController = new AbortController();
-
+    let signal = apiController.signal
     gamesState.status = 'loading';
     renderGamesState();
     try {
-        let results = await loadDictionaries()
+        let results = await loadDictionaries(apiKey, signal)
         let dictionaries = results
         rawgGenres = dictionaries.genres
         rawgPlatforms = dictionaries.platforms
@@ -601,7 +601,7 @@ function initializeCatalog(genres, platforms) {
 
 }
 
-async function loadDictionaries() {
+async function loadDictionaries(apiKey, signal) {
     let dictionaries = getLocalDictionaries();
     if(dictionaries) {
         let rawgGenres = dictionaries.genres
@@ -614,9 +614,10 @@ async function loadDictionaries() {
     }
 
     let results = await Promise.all([
-        fetchGenres(),
-        fetchPlatforms(),
+        fetchGenres(apiKey, signal),
+        fetchPlatforms(apiKey, signal),
     ])
+
     rawgGenres = results[0]
     rawgPlatforms = results[1]
     saveDictionaries()
@@ -640,9 +641,9 @@ async function fetchData(url, signal) {
     return data
 }
 
-async function fetchGenres() {
+async function fetchGenres(apiKey, signal) {
     let url = new URL('http://127.0.0.1:3000/api/genres');
-    url.searchParams.set('key', currentApiKey)
+    url.searchParams.set('key', apiKey)
 
     let rawgGenres = [];
     let page = 1
@@ -650,7 +651,7 @@ async function fetchGenres() {
 
     while(next) {
         url.searchParams.set('page', page)
-        let data = await fetchData(url, apiController.signal)
+        let data = await fetchData(url, signal)
         data = validatePaginatedResponse(data)
         page++
 
@@ -664,9 +665,9 @@ async function fetchGenres() {
     return rawgGenres 
 }
 
-async function fetchPlatforms() {
+async function fetchPlatforms(apiKey, signal) {
     let url = new URL('http://127.0.0.1:3000/api/platforms');
-    url.searchParams.set('key', currentApiKey)
+    url.searchParams.set('key', apiKey)
 
     let rawgPlatforms = [];
     let page = 1
@@ -674,7 +675,7 @@ async function fetchPlatforms() {
 
     while(next) {
         url.searchParams.set('page', page)
-        let data = await fetchData(url, apiController.signal)
+        let data = await fetchData(url, signal)
         data = validatePaginatedResponse(data)
         page++
 
