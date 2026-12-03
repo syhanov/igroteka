@@ -851,91 +851,74 @@ function renderGamesState() {
 }
 
 function renderPagination() {
-    let totalPages = Math.ceil(gamesState.count / 20)
-    let paginationHtml = ''
+    let totalPages = Math.ceil(gamesState.count / 20);
+    let paginationHtml = '';
     let currentPage = state.page;
-    let nextPage  = Math.min(totalPages, currentPage + 1)
-    let previousPage  = Math.max(1, currentPage - 1)
+    let nextPage = Math.min(totalPages, currentPage + 1);
+    let previousPage = Math.max(1, currentPage - 1);
 
     if(totalPages < 2 || gamesState.status !== 'success') {
-        paginationContainer.classList.add('is-hidden')
-        paginationNumbers.innerHTML = paginationHtml
-        return
+        paginationContainer.classList.add('is-hidden');
+        paginationNumbers.innerHTML = '';
+        return;
     }
 
     if(totalPages <= 3) {
         for(let page = 1; page <= totalPages; page++) {
-            if(page === currentPage) {
-                paginationHtml += `<button class="pagination__button pagination__button--active"
-                                    disabled
-                                    type="button">${page}</button>`;
-            }
-            else {
-                paginationHtml += `<button class="pagination__button"
-                                    type="button">${page}</button>`;
-            }
+            paginationHtml += renderPageButton(page, currentPage);
         }
-
-        paginationNumbers.innerHTML = paginationHtml;
-        paginationContainer.classList.remove('is-hidden');
-        return;
     }
     else {
         if(currentPage === 1) {
-            paginationHtml += `<button class="pagination__button pagination__button--active"
-                                disabled
-                                type="button">`+ currentPage + `</button>`;
-            paginationHtml += `<button class="pagination__button"
-                                type="button">`+ nextPage + `</button>`;
-            paginationHtml += `<button class="pagination__button"
-                                type="button">`+ (nextPage + 1)+ `</button>`;
-            paginationHtml += `<button class="pagination__button"
-                                type="button">`+ '...'+ `</button>`;
-            paginationHtml += `<button class="pagination__button"
-                                type="button">`+ totalPages + `</button>`;
+            paginationHtml += renderPageButton(currentPage, currentPage);
+            paginationHtml += renderPageButton(nextPage, currentPage);
+            paginationHtml += renderPageButton(nextPage + 1, currentPage);
+            paginationHtml += '<span class="pagination__ellipsis">...</span>';
+            paginationHtml += renderPageButton(totalPages, currentPage);
         }
         else if(currentPage === totalPages) {
-            paginationHtml += `<button class="pagination__button"
-                                type="button">`+ '1'+ `</button>`;
-            paginationHtml += `<button class="pagination__button"
-                                type="button">`+ '...'+ `</button>`;
-            paginationHtml += `<button class="pagination__button"
-                                type="button">`+ (previousPage - 1)+ `</button>`;
-            paginationHtml += `<button class="pagination__button"
-                                type="button">`+ previousPage + `</button>`;
-            paginationHtml += `<button class="pagination__button pagination__button--active"
-                                disabled
-                                type="button">`+ totalPages + `</button>`;
+            paginationHtml += renderPageButton(1, currentPage);
+            paginationHtml += '<span class="pagination__ellipsis">...</span>';
+            paginationHtml += renderPageButton(previousPage - 1, currentPage);
+            paginationHtml += renderPageButton(previousPage, currentPage);
+            paginationHtml += renderPageButton(totalPages, currentPage);
         }
         else {
-                paginationHtml += `<button class="pagination__button"
-                                type="button">`+ '1'+ `</button>`;
-                if(previousPage>2){
-                    paginationHtml += `<button class="pagination__button"
-                                        type="button">`+ '...'+ `</button>`;
-                }
-                if(previousPage > 1) {
-                    paginationHtml += `<button class="pagination__button"
-                                        type="button">`+ previousPage + `</button>`;
-                }
-                paginationHtml += `<button class="pagination__button pagination__button--active"
-                                disabled
-                                type="button">`+ currentPage + `</button>`;
-                if(nextPage < totalPages) {
-                    paginationHtml += `<button class="pagination__button"
-                                    type="button">`+ nextPage + `</button>`;
-                }
-                if(nextPage < totalPages - 1){
-                paginationHtml += `<button class="pagination__button"
-                                        type="button">`+ '...'+ `</button>`;
-                }
-                paginationHtml += `<button class="pagination__button"
-                                type="button">`+ totalPages + `</button>`;
-            }
-        }
+            paginationHtml += renderPageButton(1, currentPage);
 
-    paginationNumbers.innerHTML = paginationHtml
-    paginationContainer.classList.remove('is-hidden')
+            if(previousPage > 2) {
+                paginationHtml += '<span class="pagination__ellipsis">...</span>';
+            }
+
+            if(previousPage > 1) {
+                paginationHtml += renderPageButton(previousPage, currentPage);
+            }
+
+            paginationHtml += renderPageButton(currentPage, currentPage);
+
+            if(nextPage < totalPages) {
+                paginationHtml += renderPageButton(nextPage, currentPage);
+            }
+
+            if(nextPage < totalPages - 1) {
+                paginationHtml += '<span class="pagination__ellipsis">...</span>';
+            }
+
+            paginationHtml += renderPageButton(totalPages, currentPage);
+        }
+    }
+
+    paginationNumbers.innerHTML = paginationHtml;
+    paginationContainer.classList.remove('is-hidden');
+}
+
+function renderPageButton(page, currentPage) {
+    let isActive = page === currentPage;
+
+    return `<button class="pagination__button${isActive ? ' pagination__button--active' : ''}"
+                data-page="${page}"
+                ${isActive ? 'disabled aria-current="page"' : ''}
+                type="button">${page}</button>`;
 }
 
 function renderGames() {
