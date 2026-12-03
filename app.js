@@ -97,6 +97,8 @@ const pagesCount = document.querySelector('.pagination__count')
 
 let requestVersion = 0;
 
+const API_BASE_URL = 'http://127.0.0.1:3000/api/';
+
 //Блок 2. Запуск
 
 async function init() {
@@ -623,7 +625,7 @@ async function fetchData(url, signal) {
 }
 
 async function fetchDictionary(dictionary, apiKey, signal) {
-    let url = new URL('http://127.0.0.1:3000/api/' + dictionary);
+    let url = new URL(API_BASE_URL + dictionary);
     url.searchParams.set('key', apiKey)
 
     let rawgDictionary = [];
@@ -1167,7 +1169,7 @@ function showGamesLoading() {
 }
 
 function createGameUrl(state, apiKey, genres, platforms) {
-    let url = new URL('http://127.0.0.1:3000/api/games')
+    let url = new URL(API_BASE_URL + 'games')
     url.searchParams.set('key', apiKey)
 
     if(state.query.trim() !== '') {
