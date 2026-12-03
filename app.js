@@ -487,11 +487,19 @@ async function connectToApi(apiKey) {
     }
     catch(error) {
         if(error.name === 'AbortError') {
-            return
+            return;
         }
+
         console.error(error);
+
+        gamesState.error = error;
         gamesState.status = 'error';
-        gamesState.errorType = 'wrong-key';
+
+        if(error.status === 401 || error.status === 403) {
+            gamesState.errorType = 'wrong-key';
+        } else {
+            gamesState.errorType = 'timeout';
+        }
 
         renderGamesState();
     }
@@ -516,7 +524,7 @@ async function searchGames() {
         let url = createGameUrl(currentState, currentApiKey, rawgGenres, rawgPlatforms)
         let data = await fetchData(url, controller.signal)
         data = validatePaginatedResponse(data);
-        
+
         if(searchController !== controller) {
             return
         }
@@ -552,39 +560,16 @@ async function searchGames() {
         if(error.name === 'AbortError') {
             return
         }
-        gamesState.error = error
-        if(error.status === 401) {
-            gamesState.status = 'error';
+
+        gamesState.error = error;
+        gamesState.status = 'error';
+
+        if(error.status === 401 || error.status === 403) {
             gamesState.errorType = 'wrong-key';
-        }
-        else if(error.status === 403) {
-            gamesState.status = 'error';
-            gamesState.errorType = 'wrong-key';
-        }
-        else if(error.status === 429) {
-            gamesState.status = 'error';
+        } else {
             gamesState.errorType = 'timeout';
         }
-        else if(error.status === 500) {
-            gamesState.status = 'error';
-            gamesState.errorType = 'timeout';
-        }
-        else if(error.status === 503) {
-            gamesState.status = 'error';
-            gamesState.errorType = 'timeout';
-        }
-        else if(error instanceof TypeError) {
-            gamesState.status = 'error';
-            gamesState.errorType = 'timeout';
-        }
-        else if(error instanceof SyntaxError) {
-            gamesState.status = 'error';
-            gamesState.errorType = 'timeout';
-        }
-        else {
-            gamesState.status = 'error';
-            gamesState.errorType = 'timeout';
-        }
+
         renderGamesState();
         console.error(error);
         }
