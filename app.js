@@ -515,6 +515,8 @@ async function searchGames() {
     try {
         let url = createGameUrl(currentState, currentApiKey, rawgGenres, rawgPlatforms)
         let data = await fetchData(url, controller.signal)
+        data = validatePaginatedResponse(data);
+        
         if(searchController !== controller) {
             return
         }
