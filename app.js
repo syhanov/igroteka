@@ -148,17 +148,14 @@ apiDeleteButton.addEventListener('click', function() {
 })
 
 timeoutReconnectButton.addEventListener('click', function() {
-    debouncedSearch.cancel();
-    requestVersion += 1
+    cancelPendingSearch()
     searchGames(false);
 })
 timeoutCheckKeyButton.addEventListener('click', function() {
     apiPassword.focus();
 })
 noMatchesDropFiltrsButton.addEventListener('click', function() {
-    debouncedSearch.cancel();
-    requestVersion += 1
-
+    cancelPendingSearch()
     state.genre = '';
     state.platform = '';
     state.sort = 'default';
@@ -166,9 +163,7 @@ noMatchesDropFiltrsButton.addEventListener('click', function() {
     searchGames();
 })
 noMatchesShowAllGamesButton.addEventListener('click', function() {
-    debouncedSearch.cancel();
-    requestVersion += 1
-
+    cancelPendingSearch()
     state.query = '';
     state.genre = '';
     state.platform = '';
@@ -219,8 +214,7 @@ document.addEventListener('keydown', function(event){
 
 input.addEventListener('keydown', function(event){
         if(event.key === 'Escape'){
-        debouncedSearch.cancel()
-        requestVersion += 1
+        cancelPendingSearch()
         input.value = '';
         state.query = '';
         searchGames();
@@ -255,32 +249,28 @@ form.addEventListener('submit', function(event){
 })
 
 genresSelect.addEventListener('change', function() {
-    debouncedSearch.cancel()
-    requestVersion += 1
+    cancelPendingSearch()
     state.genre = genresSelect.value
   
     searchGames();
 })
 
 platformsSelect.addEventListener('change', function() {
-    debouncedSearch.cancel()
-    requestVersion += 1
+    cancelPendingSearch()
     state.platform = platformsSelect.value
    
     searchGames();
 })
 
 sortFilteredGames.addEventListener('change', function() {
-    debouncedSearch.cancel()
-    requestVersion += 1
+    cancelPendingSearch()
     state.sort = sortFilteredGames.value
    
     searchGames();
 })
 
 resetButton.addEventListener('click', function(event) {
-    debouncedSearch.cancel()
-    requestVersion += 1
+    cancelPendingSearch()
     state.query = '';
     state.genre = '';
     state.platform = '';
@@ -300,8 +290,7 @@ paginationNumbers.addEventListener('click', function(event) {
     if(isNaN(+currentButton.textContent)) {
         return;
     }
-    debouncedSearch.cancel()
-    requestVersion += 1
+    cancelPendingSearch()
     state.page = +(currentButton.textContent)
 
     searchGames(false)
@@ -310,8 +299,7 @@ paginationNumbers.addEventListener('click', function(event) {
 
 prevPageButtonArrow.addEventListener('click', function() {
     if(gamesState.previous) {
-        debouncedSearch.cancel()
-        requestVersion += 1   
+        cancelPendingSearch() 
         state.page -= 1
 
         searchGames(false)
@@ -320,8 +308,7 @@ prevPageButtonArrow.addEventListener('click', function() {
 })
 nextPageButtonArrow.addEventListener('click', function() {
     if(gamesState.next) {
-        debouncedSearch.cancel()
-        requestVersion += 1   
+        cancelPendingSearch()  
         state.page += 1
 
         searchGames(false)
@@ -437,7 +424,7 @@ function apiAutoConnect() {
 function deleteApiKey() {
     localStorage.removeItem('igroteka:rawg-key');
     currentApiKey = null;
-    clearTimeout(debouncedSearch);
+    cancelPendingSearch();
     if(apiController) {
         apiController.abort();
         apiController = null;
@@ -459,6 +446,11 @@ function deleteApiKey() {
         errorType: null
     };
     renderGamesState()
+}
+
+function cancelPendingSearch() {
+    debouncedSearch.cancel();
+    requestVersion += 1
 }
 
 async function connectToApi(apiKey) {
