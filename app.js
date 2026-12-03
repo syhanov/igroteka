@@ -43,7 +43,6 @@ let currentApiKey = ''
 let apiController = null;
 let searchController = null;
 
-let currentGames = [];
 let rawgGenres = []
 let rawgPlatforms = []
 let totalGames = 0
@@ -190,7 +189,7 @@ catalog.addEventListener('click', function(event){
     }
     const id = card.dataset.id
 
-    const game = currentGames.find(function(currentGame){
+    const game = gamesState.games.find(function(currentGame){
         return currentGame.id === Number(id)
     })
 
@@ -549,7 +548,6 @@ async function searchGames(resetPage) {
         gamesState.games = data.results.map(function(rawGame) {
                 return normalizeGame(rawGame);
             });
-        currentGames = gamesState.games;
         gamesState.count = data.count
         gamesState.next = data.next
         gamesState.previous = data.previous
@@ -1006,8 +1004,8 @@ function renderPagination() {
 }
 
 function renderGames() {
-    catalog.innerHTML = renderCatalog(currentGames);
-    gamesCount.textContent = `показанно ${currentGames.length} из ${totalGames}`
+    catalog.innerHTML = renderCatalog(gamesState.games);
+    gamesCount.textContent = `показанно ${gamesState.games.length} из ${totalGames}`
 }
 
 function renderCard(game) {
@@ -1497,7 +1495,7 @@ function sortNewGamesArray(array, state) {
 }
 
 function applyState() {
-    const selectedGames = selectGames(currentGames, state);
+    const selectedGames = selectGames(gamesState.games, state);
 
     updateUrl(state);
 }
