@@ -923,20 +923,18 @@ function renderPageButton(page, currentPage) {
                 type="button">${page}</button>`;
 }
 
-function renderGames() {
-    catalog.innerHTML = renderCatalog(gamesState.games);
-    gamesCount.textContent = `показанно ${gamesState.games.length} из ${totalGames}`
-}
-
 function renderCover(game) {
     let safeImageUrl = getSafeImageUrl(game.background_image);
 
     return `
         <div class="game-card__cover">
-            <img 
-                src="${escapeHTML(safeImageUrl)}"
-                alt="Обложка игры ${escapeHTML(game.name)}"
-                class="game-card__image">
+            ${safeImageUrl
+                ? `<img 
+                    src="${escapeHTML(safeImageUrl)}"
+                    alt="Обложка игры ${escapeHTML(game.name)}"
+                    class="game-card__image">`
+                : `<div class="game-card__no-image">Нет обложки</div>`
+            }
             <span class="game-card__rating-badge">
                 ${escapeHTML(formatRating(game.rating))}
             </span>
@@ -1430,12 +1428,6 @@ function sortNewGamesArray(array, state) {
     return newArray;
 }
 
-function applyState() {
-    const selectedGames = selectGames(gamesState.games, state);
-
-    updateUrl(state);
-}
-
 //Блок 6. Общие вспомогательные функции
 
 function formatYear(released) {
@@ -1482,25 +1474,22 @@ function getGenresOrPlatforms(array) {
     }
 }
 
-function getSafeImageUrl(value) {
-    let imageUrl;
-    let currentProtokol;
-    let isValidUrl = false;
+function getSafeImageUrl(url) {
+    if (!url) {
+        return null;
+    }
 
     try {
-        imageUrl = new URL(value)
-        currentProtokol = imageUrl.protocol === 'https:'
-        isValidUrl = true
-    }
-    catch(error) {        
-        console.log('Некорректный URL');
-    } 
+        let imageUrl = new URL(url);
 
-    if(imageUrl && currentProtokol && isValidUrl) {
-        return value
+        if (imageUrl.protocol !== 'https:') {
+            return null;
+        }
+
+        return imageUrl.href;
     }
-    else {
-        return imageUrl.href
+    catch(error) {
+        return null;
     }
 }
 

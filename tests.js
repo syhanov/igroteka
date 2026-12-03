@@ -101,6 +101,7 @@ function assert(expected, actual, message) {
     if(JSON.stringify(expected) !== JSON.stringify(actual)) {
         throw new Error(`${message}`)
     }
+    console.log('Тест пройден');
 }
 
 // Принимает дату в виде строки и возвращает год (первые четыре символа до дефиса).
