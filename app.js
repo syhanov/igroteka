@@ -463,6 +463,8 @@ async function connectToApi(apiKey) {
         let sortedGenres = getSortedGenresOrPlatforms(rawgGenres)
         let sortedPlatforms = getSortedGenresOrPlatforms(rawgPlatforms)
 
+        initializeCatalog(sortedGenres, sortedPlatforms)
+
         let genreNames = sortedGenres.map(function(genre) {
             return genre.name
         });
@@ -476,7 +478,7 @@ async function connectToApi(apiKey) {
         syncFormWithState(state) // Синхронизирует поля формы с состоянием приложения
         updateUrl(state)
 
-        initializeCatalog(rawgGenres, rawgPlatforms)
+
 
         searchGames(false)
 
@@ -590,9 +592,7 @@ async function searchGames(resetPage) {
         }
 }
 
-function initializeCatalog(genres, platforms) {
-    let sortedGenres = getSortedGenresOrPlatforms(genres)
-    let sortedPlatforms = getSortedGenresOrPlatforms(platforms)
+function initializeCatalog(sortedGenres, sortedPlatforms) {
 
     renderPlatformsOrGenresOptions(sortedGenres, genresSelect);
     renderPlatformsOrGenresOptions(sortedPlatforms, platformsSelect);
