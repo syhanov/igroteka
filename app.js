@@ -580,8 +580,6 @@ function initializeCatalog(sortedGenres, sortedPlatforms) {
     renderPlatformsOrGenresOptions(sortedGenres, genresSelect);
     renderPlatformsOrGenresOptions(sortedPlatforms, platformsSelect);
 
-    saveDictionaries()
-
 }
 
 async function loadDictionaries(apiKey, signal) {
