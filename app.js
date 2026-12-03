@@ -232,15 +232,7 @@ input.addEventListener('input', function(){
         searchController.abort()
     }
 
-    gamesState.games = [];
-    gamesState.count = 0;
-    gamesState.next = null;
-    gamesState.previous = null;
-    gamesState.error = null;
-    gamesState.errorType = null;
-    gamesState.status = 'loading'
-
-    renderGamesState()
+    showGamesLoading()
     debouncedSearch()
 })
 
@@ -520,15 +512,7 @@ async function searchGames(resetPage) {
     let controller = new AbortController();
     searchController = controller
 
-    gamesState.status = 'loading';
-    gamesState.games = [];
-    gamesState.count = 0;
-    gamesState.next = null;
-    gamesState.previous = null;
-    gamesState.error = null;
-    gamesState.errorType = null;
-
-    renderGamesState();
+    showGamesLoading()
 
     try {
         let url = createGameUrl(currentState, currentApiKey, rawgGenres, rawgPlatforms)
@@ -1224,6 +1208,18 @@ function normalizeGame(rawGame) {
         })
 
     return normalizedGame
+}
+
+function showGamesLoading() {
+    gamesState.status = 'loading';
+    gamesState.games = [];
+    gamesState.count = 0;
+    gamesState.next = null;
+    gamesState.previous = null;
+    gamesState.error = null;
+    gamesState.errorType = null;
+
+    renderGamesState();
 }
 
 function createGameUrl(state, apiKey, genres, platforms) {
