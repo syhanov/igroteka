@@ -297,253 +297,6 @@ function assertStateToParams() {
         'Проверка stateToParams с полностью заполненными полями'
     )
 }
-
-// selectGames(games, state)
-// Отбирает игры из массива по параметрам состояния каталога и сортирует результат.
-// Принимает:
-//   games — массив объектов с данными об играх;
-//   state — объект состояния каталога с полями:
-//     query — поисковый запрос по названию игры;
-//     genre — выбранный жанр или пустая строка;
-//     platform — выбранная платформа или пустая строка;
-//     sort — способ сортировки.
-// Возвращает:
-//   новый массив игр, соответствующих заданным фильтрам,
-//   отсортированный согласно параметру state.sort.
-// Исходный массив games не изменяет.
-function assertSelectGames() {
-    const state1 = {
-    query: 'portal',
-    genre: '',
-    platform: '',
-    sort: 'default'
-};
-    assert([ARRAY_FOR_TEST[2]], selectGames(ARRAY_FOR_TEST, state1), 'Проверка selectGames по названию')
-
-    const state2 = {
-    query: 'portal',
-    genre: 'Puzzle',
-    platform: 'Nintendo',
-    sort: 'default'
-};
-    assert([], selectGames(ARRAY_FOR_TEST, state2), 'Проверка selectGames на поведение без совпадений')
-
-    const state3 = {
-    query: 'PORTAL',
-    genre: '',
-    platform: '',
-    sort: 'default'
-};
-    assert([ARRAY_FOR_TEST[2]], selectGames(ARRAY_FOR_TEST, state3), 'Проверка selectGames без учета регистра')
-
-    const state4 = {
-    query: '    portal     ',
-    genre: '',
-    platform: '',
-    sort: 'default'
-};
-    assert([ARRAY_FOR_TEST[2]], selectGames(ARRAY_FOR_TEST, state4), 'Проверка selectGames удаление пробелов по краям')
-
-    const state5 = {
-    query: '',
-    genre: 'Puzzle',
-    platform: '',
-    sort: 'default'
-};
-    assert([ARRAY_FOR_TEST[2]], selectGames(ARRAY_FOR_TEST, state5), 'Проверка selectGames на поиск по жанрам')
-
-    const state6 = {
-    query: '',
-    genre: '',
-    platform: 'Linux',
-    sort: 'default'
-};
-    assert([ARRAY_FOR_TEST[2]], selectGames(ARRAY_FOR_TEST, state6), 'Проверка selectGames на поиск по платформе')
-
-    const state7 = {
-    query: '',
-    genre: 'Puzzle',
-    platform: 'Linux',
-    sort: 'default'
-};
-    assert([ARRAY_FOR_TEST[2]], selectGames(ARRAY_FOR_TEST, state7), 'Проверка selectGames на совместную работу фильтров')
-
-    const state8 = {
-    query: '',
-    genre: '',
-    platform: '',
-    sort: 'default'
-};
-    assert(ARRAY_FOR_TEST, selectGames(ARRAY_FOR_TEST, state8), 'Проверка selectGames с отключенными фильтрами')
-}
-
-function assertSelectGamesReturnsNewArray() {
-    const state = {
-        query: '',
-        genre: '',
-        platform: '',
-        sort: 'default'
-    };
-
-    const result = selectGames(ARRAY_FOR_TEST, state);
-
-    if (result === ARRAY_FOR_TEST) {
-        throw new Error('selectGames вернула исходный массив вместо нового');
-    }
-}
-
-function assertSelectGamesDoesNotMutateOriginal() {
-    const original = JSON.stringify(ARRAY_FOR_TEST);
-
-    const state = {
-        query: '',
-        genre: '',
-        platform: '',
-        sort: 'rating-desc'
-    };
-
-    selectGames(ARRAY_FOR_TEST, state);
-
-    if (original !== JSON.stringify(ARRAY_FOR_TEST)) {
-        throw new Error('selectGames изменила исходный массив');
-    }
-}
-
-/*
- * Контракт sortNewGamesArray(array, state)
- *
- * Назначение:
- * Возвращает новый массив игр, отсортированный согласно выбранному критерию.
- *
- * Входные данные:
- * - array — массив объектов игр.
- * - state — объект состояния с параметром sort.
- *
- * Правила сортировки:
- * - rating-desc — рейтинг по убыванию;
- * - released-desc — дата выхода по убыванию;
- * - name-asc — название по алфавиту (A → Z);
- * - default — сохранение исходного порядка.
- *
- * Если основные значения совпадают, дополнительная сортировка
- * выполняется по id в порядке возрастания.
- *
- * Ожидаемый результат:
- * - возвращается новый массив;
- * - исходный массив не изменяется;
- * - объекты внутри массива сохраняют исходные ссылки;
- * - порядок элементов соответствует выбранному критерию.
- *
- * Ограничения:
- * - функция не проверяет корректность входных данных;
- * - не обрабатывает отсутствующие или некорректные значения
- *   rating, released, name и id;
- * - при неизвестном режиме сортировки возвращает копию
- *   массива в исходном порядке.
- */
-function assertSortNewGamesArray() {
-    const state1 = {
-        query: '',
-        genre: '',
-        platform: '',
-        sort: 'rating-desc'
-    }
-    assert([
-        ARRAY_FOR_TEST[1],
-        ARRAY_FOR_TEST[2],
-        ARRAY_FOR_TEST[0]
-    ],
-    sortNewGamesArray(ARRAY_FOR_TEST, state1),
-    'Проверка sortNewGamesArray на коректность сортировки по рейтингу')
-
-    const state2 = {
-        query: '',
-        genre: '',
-        platform: '',
-        sort: 'released-desc'
-    }
-    assert([
-        ARRAY_FOR_TEST[1],
-        ARRAY_FOR_TEST[0],
-        ARRAY_FOR_TEST[2]
-    ],
-    sortNewGamesArray(ARRAY_FOR_TEST, state2),
-    'Проверка sortNewGamesArray на коректность сортировки по дате')
-
-    const state3 = {
-        query: '',
-        genre: '',
-        platform: '',
-        sort: 'name-asc'
-    }
-    assert([
-        ARRAY_FOR_TEST[0],
-        ARRAY_FOR_TEST[2],
-        ARRAY_FOR_TEST[1]
-    ],
-    sortNewGamesArray(ARRAY_FOR_TEST, state3),
-    'Проверка sortNewGamesArray на коректность сортировки по имени')
-
-    const state4 = {
-        query: '',
-        genre: '',
-        platform: '',
-        sort: 'default'
-    }
-    assert(ARRAY_FOR_TEST,
-    sortNewGamesArray(ARRAY_FOR_TEST, state4),
-    'Проверка sortNewGamesArray на коректность сортировки с исходным порядком')
-}
-
-function assertSortNewGamesArrayReturnsNewArray() {
-    const state = {
-        query: '',
-        genre: '',
-        platform: '',
-        sort: 'default'
-    };
-
-    const result = sortNewGamesArray(ARRAY_FOR_TEST, state);
-
-    if (result === ARRAY_FOR_TEST) {
-        throw new Error('sortNewGamesArray вернула исходный массив вместо нового');
-    }
-}
-
-function assertSortNewGamesArrayDoesNotMutateOriginal() {
-    const original = JSON.stringify(ARRAY_FOR_TEST);
-
-    const state = {
-        query: '',
-        genre: '',
-        platform: '',
-        sort: 'rating-desc'
-    };
-
-    sortNewGamesArray(ARRAY_FOR_TEST, state);
-
-    if (original !== JSON.stringify(ARRAY_FOR_TEST)) {
-        throw new Error('selectGames изменила исходный массив');
-    }
-}
-
-function assertSortNewGamesArraySotrtingById() {
-    const state = {
-        query: '',
-        genre: '',
-        platform: '',
-        sort: 'rating-desc'
-    };
-
-    assert([
-        ARRAY_FOR_TEST_ID[1],
-        ARRAY_FOR_TEST_ID[0]
-    ],
-    sortNewGamesArray(ARRAY_FOR_TEST_ID, state),
-    'Проверка sortNewGamesArray на коректность сортировки по id')
-}
-
-
 // createUrlFromState(state, url)
 //
 // Преобразует состояние каталога в новый URL.
@@ -638,50 +391,397 @@ function assertCreateUrlFromState() {
     );
 }
 
-function assertSortNewGamesArrayWithNullDates() {
-    const games = [
-        { id: 30, released: '2020-01-01' },
-        { id: 9, released: null },
-        { id: 3, released: null },
-        { id: 20, released: '2022-01-01' }
-    ];
+function assertNormalizeGame() {
+    const rawGame = {
+        id: 4200,
+        name: 'Portal 2',
+        released: '2011-04-18',
+        background_image: 'https://example.com/cover.jpg',
+        rating: 4.57,
+        genres: [
+            { id: 1, name: 'Puzzle' },
+            { id: 2, name: 'Shooter' }
+        ],
+        platforms: [
+            { platform: { id: 4, name: 'PC' } },
+            { platform: { id: 5, name: 'Linux' } }
+        ]
+    };
 
-    const state = {
-        query: '',
-        genre: '',
-        platform: '',
-        sort: 'released-desc'
+    const expected = {
+        id: 4200,
+        name: 'Portal 2',
+        released: '2011-04-18',
+        background_image: 'https://example.com/cover.jpg',
+        rating: 4.57,
+        genres: ['Puzzle', 'Shooter'],
+        platforms: ['PC', 'Linux']
     };
 
     assert(
-        [
-            games[3],
-            games[0],
-            games[2],
-            games[1]
-        ],
-        sortNewGamesArray(games, state),
-        'Проверка сортировки дат: null в конце, между собой по id'
+        expected,
+        normalizeGame(rawGame),
+        'Проверка преобразования объекта RAWG'
+    );
+
+    const gameWithoutCollections = {
+        id: 1,
+        name: 'Test',
+        released: null,
+        background_image: null,
+        rating: 0,
+        genres: null,
+        platforms: null
+    };
+
+    assert(
+        {
+            id: 1,
+            name: 'Test',
+            released: null,
+            background_image: null,
+            rating: 0,
+            genres: [],
+            platforms: []
+        },
+        normalizeGame(gameWithoutCollections),
+        'Проверка отсутствующих жанров и платформ'
+    );
+
+    let hasError = false;
+
+    try {
+        normalizeGame({
+            id: 1,
+            name: 'Test',
+            genres: [],
+            platforms: [{ platform: null }]
+        });
+    }
+    catch(error) {
+        hasError = true;
+    }
+
+    assert(
+        true,
+        hasError,
+        'Проверка некорректной структуры платформы'
     );
 }
 
-function assertSortNewGamesArrayNameSortingById() {
-    const games = [
-        { id: 2, name: 'alpha' },
-        { id: 1, name: 'Alpha' }
+function assertCreateGameUrl() {
+    const genres = [
+        { id: 7, name: 'Puzzle' },
+        { id: 4, name: 'Action' }
     ];
 
-    const state = {
+    const platforms = [
+        { id: 1, name: 'PC' },
+        { id: 3, name: 'Linux' }
+    ];
+
+    const state1 = {
+        query: '  Portal  ',
+        genre: 'Puzzle',
+        platform: 'PC',
+        sort: 'rating-desc',
+        page: 2
+    };
+
+    const url1 = createGameUrl(
+        state1,
+        'test-key',
+        genres,
+        platforms
+    );
+
+    assert('Portal', url1.searchParams.get('search'),
+        'Удаление пробелов в поисковом запросе');
+
+    assert('7', url1.searchParams.get('genres'),
+        'Передача ID жанра');
+
+    assert('1', url1.searchParams.get('platforms'),
+        'Передача ID платформы');
+
+    assert('-rating', url1.searchParams.get('ordering'),
+        'Сортировка по рейтингу');
+
+    assert('2', url1.searchParams.get('page'),
+        'Передача номера страницы');
+
+    assert('20', url1.searchParams.get('page_size'),
+        'Размер страницы');
+
+    assert('test-key', url1.searchParams.get('key'),
+        'Передача API-ключа');
+
+    const state2 = {
         query: '',
         genre: '',
         platform: '',
-        sort: 'name-asc'
+        sort: 'default',
+        page: 1
+    };
+
+    const url2 = createGameUrl(
+        state2,
+        'test-key',
+        genres,
+        platforms
+    );
+
+    assert(null, url2.searchParams.get('search'),
+        'Отсутствие пустого поискового запроса');
+
+    assert(null, url2.searchParams.get('genres'),
+        'Отсутствие пустого жанра');
+
+    assert(null, url2.searchParams.get('platforms'),
+        'Отсутствие пустой платформы');
+
+    assert('-added', url2.searchParams.get('ordering'),
+        'Сортировка по умолчанию');
+
+    assert(null, url2.searchParams.get('page'),
+        'Первая страница не добавляется в URL');
+
+    const state3 = {
+        query: '',
+        genre: 'Unknown',
+        platform: 'Unknown',
+        sort: 'name-asc',
+        page: 1
+    };
+
+    const url3 = createGameUrl(
+        state3,
+        'test-key',
+        genres,
+        platforms
+    );
+
+    assert(null, url3.searchParams.get('genres'),
+        'Неизвестный жанр не передаётся в API');
+
+    assert(null, url3.searchParams.get('platforms'),
+        'Неизвестная платформа не передаётся в API');
+
+    assert('name', url3.searchParams.get('ordering'),
+        'Сортировка по названию');
+}
+
+function assertValidatePaginatedResponse() {
+    const validData = {
+        count: 20,
+        next: 'https://example.com/?page=2',
+        previous: null,
+        results: []
     };
 
     assert(
-        [games[1], games[0]],
-        sortNewGamesArray(games, state),
-        'Проверка сортировки одинаковых названий по id'
+        validData,
+        validatePaginatedResponse(validData),
+        'Проверка корректного ответа API'
+    );
+
+    const emptyData = {
+        count: 0,
+        next: null,
+        previous: null,
+        results: []
+    };
+
+    assert(
+        emptyData,
+        validatePaginatedResponse(emptyData),
+        'Проверка пустого ответа API'
+    );
+
+    const invalidData = [
+        null,
+        undefined,
+        [],
+        'invalid',
+        {},
+        { count: -1, next: null, previous: null, results: [] },
+        { count: 1, next: null, previous: null, results: {} },
+        { count: 1, next: 10, previous: null, results: [] },
+        { count: 1, next: null, previous: false, results: [] },
+        { count: 1.5, next: null, previous: null, results: [] }
+    ];
+
+    for(let i = 0; i < invalidData.length; i++) {
+        let hasError = false;
+
+        try {
+            validatePaginatedResponse(invalidData[i]);
+        }
+        catch(error) {
+            hasError = true;
+        }
+
+        assert(
+            true,
+            hasError,
+            'Проверка отклонения некорректного ответа API №' + i
+        );
+    }
+}
+
+function assertIsValidateDictionaries() {
+    const validDictionaries = {
+        genres: [
+            { id: 1, name: 'Action' }
+        ],
+        platforms: [
+            { id: 2, name: 'PC' }
+        ],
+        savedAt: Date.now()
+    };
+
+    assert(
+        true,
+        isValidateDictionaries(validDictionaries),
+        'Проверка корректных справочников'
+    );
+
+    const invalidDictionaries = [
+        null,
+        undefined,
+        {},
+        { genres: [], platforms: [] },
+        {
+            genres: [{ id: 1, name: '' }],
+            platforms: [],
+            savedAt: Date.now()
+        },
+        {
+            genres: [{ id: NaN, name: 'Action' }],
+            platforms: [],
+            savedAt: Date.now()
+        },
+        {
+            genres: [],
+            platforms: [{ id: 1, name: '  ' }],
+            savedAt: Date.now()
+        },
+        {
+            genres: [],
+            platforms: [],
+            savedAt: Date.now() - 25 * 60 * 60 * 1000
+        },
+        {
+            genres: [],
+            platforms: [],
+            savedAt: Date.now() + 1000
+        }
+    ];
+
+    for(let i = 0; i < invalidDictionaries.length; i++) {
+        assert(
+            null,
+            isValidateDictionaries(invalidDictionaries[i]),
+            'Проверка отклонения некорректного кэша №' + i
+        );
+    }
+}
+
+function assertGetSafeImageUrl() {
+    assert(
+        'https://example.com/image.jpg',
+        getSafeImageUrl('https://example.com/image.jpg'),
+        'Проверка абсолютного HTTPS-адреса'
+    );
+
+    assert(
+        null,
+        getSafeImageUrl('http://example.com/image.jpg'),
+        'HTTP-адрес должен отклоняться'
+    );
+
+    assert(
+        null,
+        getSafeImageUrl('javascript:alert(1)'),
+        'JavaScript-протокол должен отклоняться'
+    );
+
+    assert(
+        null,
+        getSafeImageUrl('data:image/png;base64,AAAA'),
+        'Data URL должен отклоняться'
+    );
+
+    assert(
+        null,
+        getSafeImageUrl('/images/cover.jpg'),
+        'Относительный адрес должен отклоняться'
+    );
+
+    assert(
+        null,
+        getSafeImageUrl('example.com/image.jpg'),
+        'Адрес без протокола должен отклоняться'
+    );
+
+    assert(
+        null,
+        getSafeImageUrl(null),
+        'Проверка null'
+    );
+
+    assert(
+        null,
+        getSafeImageUrl(undefined),
+        'Проверка undefined'
+    );
+
+    assert(
+        null,
+        getSafeImageUrl(''),
+        'Проверка пустой строки'
+    );
+}
+
+function assertRenderPageButton() {
+    const activeButton = renderPageButton(3, 3);
+
+    assert(
+        true,
+        activeButton.includes('pagination__button--active'),
+        'Активная кнопка получает соответствующий класс'
+    );
+
+    assert(
+        true,
+        activeButton.includes('disabled'),
+        'Активная кнопка отключена'
+    );
+
+    assert(
+        true,
+        activeButton.includes('aria-current="page"'),
+        'Активная кнопка получает aria-current'
+    );
+
+    const inactiveButton = renderPageButton(2, 3);
+
+    assert(
+        false,
+        inactiveButton.includes('pagination__button--active'),
+        'Неактивная кнопка не получает активный класс'
+    );
+
+    assert(
+        false,
+        inactiveButton.includes('disabled'),
+        'Неактивная кнопка не отключена'
+    );
+
+    assert(
+        true,
+        inactiveButton.includes('data-page="2"'),
+        'Кнопка содержит номер страницы'
     );
 }
 
@@ -689,20 +789,19 @@ function runChecks() {
     assertFormatYear();
     assertFormatRating();
     assertEscapeHTML();
+    assertGetSafeImageUrl();
     assertGetGenresOrPlatforms();
     assertGetSortedGamesGenresOrPlatforms();
+    assertNormalizeGame();
     assertParamsToState();
     assertStateToParams();
-    assertSelectGames();
-    assertSelectGamesReturnsNewArray();
-    assertSelectGamesDoesNotMutateOriginal();
-    assertSortNewGamesArray();
-    assertSortNewGamesArrayReturnsNewArray();
-    assertSortNewGamesArrayDoesNotMutateOriginal();
-    assertSortNewGamesArraySotrtingById();
-    assertSortNewGamesArrayWithNullDates();
-    assertSortNewGamesArrayNameSortingById();
-    console.log('Все проверки успешно пройдены')
+    assertCreateUrlFromState();
+    assertCreateGameUrl();
+    assertValidatePaginatedResponse();
+    assertIsValidateDictionaries();
+    assertRenderPageButton();
+
+    console.log('Все проверки успешно пройдены');
 }
 
-runChecks()
+runChecks();
