@@ -1121,6 +1121,9 @@ function createUrlFromState(state, url) {
         const key = keys[i];
         const value = paramsObject[key];
 
+        if (value === undefined || value === null || value === '') {
+            continue;
+        }
         params.set(key, value);
     }
 

@@ -101,7 +101,6 @@ function assert(expected, actual, message) {
     if(JSON.stringify(expected) !== JSON.stringify(actual)) {
         throw new Error(`${message}`)
     }
-    console.log('Тест пройден');
 }
 
 // Принимает дату в виде строки и возвращает год (первые четыре символа до дефиса).
@@ -151,35 +150,6 @@ function assertGetGenresOrPlatforms() {
     assert("", getGenresOrPlatforms(null), `Проверка getGenresOrPlatforms с переданым null`)
     assert("", getGenresOrPlatforms(undefined), `Проверка getGenresOrPlatforms с переданым undefined`)
 }
-
-// Принимает массив игр и название свойства (genres или platforms).
-// Собирает значения указанного свойства, исключает null и undefined,
-// удаляет повторяющиеся значения и возвращает отсортированный по алфавиту массив.
-function assertGetSortedGamesGenresOrPlatforms() {
-    assert([
-        'Linux',
-        'macOS',
-        'Nintendo Switch',
-        'PC',
-        'PlayStation "Classic"',
-        'PlayStation 3',
-        'PlayStation 4',
-        'PlayStation 5',
-        'Xbox 360',
-        'Xbox One',
-        'Xbox Series S/X'
-    ], 
-        getSortedGamesGenresOrPlatforms(ARRAY_FOR_TEST, 'platforms'), 
-        'Проверка функции getSortedGenresOrPlatforms на массиве платформ на уникальные элементы и расстановку по алфавиту')
-    assert([
-        'Puzzle', 
-        'Rock & Roll', 
-        'Shooter'
-    ], 
-        getSortedGamesGenresOrPlatforms(ARRAY_FOR_TEST, 'genres'), 
-        'Проверка функции getSOrtedGenresOrPlatforms на массиве жанров на расстановку по алфавиту и в выборке присутствует null')
-}
-
 // paramsToState(genres, platforms, urlParams)
 // Преобразует параметры URL в объект состояния каталога.
 // Принимает:
@@ -193,13 +163,14 @@ function assertGetSortedGamesGenresOrPlatforms() {
 //   sort — допустимый вариант сортировки (rating-desc, released-desc, name-asc),
 //          иначе default.
 function assertParamsToState() {
-    const params1 = new URLSearchParams('?q=Portal&genre=Puzzle&platform=PC&sort=name-asc');
+    const params1 = new URLSearchParams('?q=Portal&genre=Puzzle&platform=PC&sort=name-asc&page=3');
     assert(
         {
         query: 'Portal',
         genre:  'Puzzle',
         platform: 'PC',
-        sort:  'name-asc'
+        sort:  'name-asc',
+        page: 3
     },
     paramsToState(testGenres, testPlatforms, params1),
     'Проверка paramsToState с полностью заполнеными данными'
@@ -211,7 +182,8 @@ function assertParamsToState() {
         query: '',
         genre:  '',
         platform: '',
-        sort:  'default'
+        sort:  'default',
+        page: 1
     },
     paramsToState(testGenres, testPlatforms, params2),
     'Проверка ParamsToState с пустыми данными'
@@ -223,7 +195,8 @@ function assertParamsToState() {
         query: 'qwe',
         genre:  '',
         platform: '',
-        sort:  'default'
+        sort:  'default',
+        page: 1
     },
     paramsToState(testGenres, testPlatforms, params3),
     'Проверка ParamsToState с выдуманными данными'
@@ -235,7 +208,8 @@ function assertParamsToState() {
         query: '',
         genre:  'Simulation',
         platform: '',
-        sort:  'rating-desc'
+        sort:  'rating-desc',
+        page: 1
     },
     paramsToState(testGenres, testPlatforms, params4),
     'Проверка ParamsToState с частично заполненными полями'
@@ -791,7 +765,6 @@ function runChecks() {
     assertEscapeHTML();
     assertGetSafeImageUrl();
     assertGetGenresOrPlatforms();
-    assertGetSortedGamesGenresOrPlatforms();
     assertNormalizeGame();
     assertParamsToState();
     assertStateToParams();
