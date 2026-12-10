@@ -288,14 +288,18 @@ paginationNumbers.addEventListener('click', function(event) {
     if(!currentButton|| !paginationNumbers.contains(currentButton)) {
         return
     }
-    if(isNaN(+currentButton.textContent)) {
+
+    let page = Number(currentButton.dataset.page);
+
+    if(!Number.isSafeInteger(page) || page <= 0) {
         return;
     }
-    cancelPendingSearch()
-    state.page = +(currentButton.textContent)
 
-    searchGames()
-    currentButton.classList.add('pagination__button--active')
+    cancelPendingSearch();
+    state.page = page;
+
+    searchGames();
+    currentButton.classList.add('pagination__button--active');
 })
 
 prevPageButtonArrow.addEventListener('click', function() {
