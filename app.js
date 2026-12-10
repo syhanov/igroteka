@@ -1342,9 +1342,10 @@ function stateToParams(state) {
         if(state.sort !== 'default') {
             newUrl.sort = state.sort
         }
-        if(state.page !== 1) {
-            newUrl.page = state.page
+        if(state.page !== undefined && state.page !== 1) {
+            newUrl.page = state.page;
         }
+
     return newUrl
 }
 
