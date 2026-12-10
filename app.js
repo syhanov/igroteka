@@ -1061,7 +1061,7 @@ function getAndSaveApiKey() {
     if(!apiKey){
         return null
     }
-    localStorage.setItem('igroteka:rawg-key', currentApiKey)
+    localStorage.setItem('igroteka:rawg-key', apiKey)
     return apiKey
 }
 
