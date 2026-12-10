@@ -887,16 +887,20 @@ function renderPagination() {
         }
     }
     else {
-        if(currentPage === 1) {
+        if(currentPage === 1) {      
             paginationHtml += renderPageButton(currentPage, currentPage);
             paginationHtml += renderPageButton(nextPage, currentPage);
             paginationHtml += renderPageButton(nextPage + 1, currentPage);
-            paginationHtml += '<span class="pagination__ellipsis">...</span>';
+            if(nextPage + 2 < totalPages) {
+                paginationHtml += '<span class="pagination__ellipsis">...</span>';
+            }
             paginationHtml += renderPageButton(totalPages, currentPage);
         }
         else if(currentPage === totalPages) {
             paginationHtml += renderPageButton(1, currentPage);
-            paginationHtml += '<span class="pagination__ellipsis">...</span>';
+            if(previousPage - 1 > 2) {
+                paginationHtml += '<span class="pagination__ellipsis">...</span>';
+            }
             paginationHtml += renderPageButton(previousPage - 1, currentPage);
             paginationHtml += renderPageButton(previousPage, currentPage);
             paginationHtml += renderPageButton(totalPages, currentPage);
