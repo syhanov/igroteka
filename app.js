@@ -553,7 +553,7 @@ async function searchGames() {
             gamesState.status = 'empty'
         }
         else if(data.count > 0 && data.results.length === 0) {
-            gamesState.status = 'error'
+            gamesState.status = 'page-empty';
         }
         else {
             gamesState.status = 'success'
@@ -798,6 +798,13 @@ function renderGamesState() {
             noMatchesWrapper.classList.remove('is-hidden')
             break;  
 
+        case 'page-empty':
+            form.inert = false;
+            catalogState.classList.remove('is-hidden');
+            noMatchesWrapper.classList.remove('is-hidden');
+            noMatchesText.textContent = 'На этой странице нет игр. Возможно, она больше не существует.';
+            break;
+        
         case 'error' :
             if(gamesState.errorType === 'timeout') {
                 form.inert = false
