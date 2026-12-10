@@ -475,8 +475,13 @@ async function connectToApi(apiKey) {
         let sortedGenres = getSortedGenresOrPlatforms(rawgGenres)
         let sortedPlatforms = getSortedGenresOrPlatforms(rawgPlatforms)
 
-        genresSelect.innerHTML = '';
-        platformsSelect.innerHTML = '';
+        genresSelect.querySelectorAll('option:not(:first-child)').forEach(function(option) {
+            option.remove();
+        });
+
+        platformsSelect.querySelectorAll('option:not(:first-child)').forEach(function(option) {
+            option.remove();
+        });
         initializeCatalog(sortedGenres, sortedPlatforms)
 
         let genreNames = sortedGenres.map(function(genre) {
