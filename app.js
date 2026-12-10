@@ -1040,7 +1040,7 @@ function showApiMessage(type) {
 
 function getAndSaveApiKey() {
     let apiKey = apiPassword.value.trim()
-    if(!currentApiKey){
+    if(!apiKey){
         return null
     }
     localStorage.setItem('igroteka:rawg-key', currentApiKey)
