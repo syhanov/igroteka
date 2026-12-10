@@ -151,7 +151,6 @@ apiDeleteButton.addEventListener('click', function() {
 
 timeoutReconnectButton.addEventListener('click', function() {
     cancelPendingSearch()
-    state.page = 1;
     searchGames();
 })
 timeoutCheckKeyButton.addEventListener('click', function() {
@@ -488,8 +487,6 @@ async function connectToApi(apiKey) {
         syncFormWithState(state) // Синхронизирует поля формы с состоянием приложения
         updateUrl(state)
 
-
-        state.page = 1;
         searchGames()
 
         apiPassword.value = ''
