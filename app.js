@@ -71,6 +71,7 @@ const timeoutWrapper = document.querySelector('.catalog__timeout-wrapper');
 const wrongKeyWrapper = document.querySelector('.catalog__wrong-key-wrapper');
 const noMatchesWrapper = document.querySelector('.catalog__no-matches-wrapper');
 const apiDisconnectedWrapper = document.querySelector('.catalog__disconnected-wrapper')
+const pageEmptyWrapper = document.querySelector('.catalog__page-empty-wrapper');
 
 const timeoutReconnectButton = document.querySelector('.catalog__timeout-reconnect-button')
 const timeoutCheckKeyButton = document.querySelector('.catalog__timeout-check-key-button')
@@ -78,6 +79,7 @@ const noMatchesDropFiltrsButton = document.querySelector('.catalog__no-matches-d
 const noMatchesShowAllGamesButton = document.querySelector('.catalog__no-matches-show-all-games-button')
 const DisconnectedConnectButton = document.querySelector('.catalog__disconnected-connect-button')
 const fixKeyButton = document.querySelector('.catalog__fix-key-button')
+const firstPageButton = document.querySelector('.catalog__page-empty-first-page-button');
 
 const wrongKeyHttpStatus = document.querySelector('.catalog__wrong-key-http-status')
 const wrongKeyTextLabel = document.querySelector('.catalog__wrong-key-text-label')
@@ -180,6 +182,10 @@ DisconnectedConnectButton.addEventListener('click', function() {
 fixKeyButton.addEventListener('click', function() {
     apiPassword.focus();
 })
+firstPageButton.addEventListener('click', function() {
+    state.page = 1;
+    searchGames();
+});
 
 catalog.addEventListener('click', function(event){
 
@@ -764,6 +770,7 @@ function renderGamesState() {
     prevPageButtonArrow.disabled = !gamesState.previous;
     nextPageButtonArrow.disabled = !gamesState.next;
 
+    pageEmptyWrapper.classList.add('is-hidden');
     catalogLoading.classList.add('is-hidden')
     catalogState.classList.add('is-hidden')
     gamesCount.classList.add('is-hidden')
@@ -802,12 +809,12 @@ function renderGamesState() {
             catalogState.classList.remove('is-hidden')
             noMatchesWrapper.classList.remove('is-hidden')
             break;  
-
+            
         case 'page-empty':
             form.inert = false;
-            catalogState.classList.remove('is-hidden');
-            noMatchesWrapper.classList.remove('is-hidden');
-            noMatchesText.textContent = 'На этой странице нет игр. Возможно, она больше не существует.';
+            gamesCount.classList.remove('is-hidden')
+            catalogState.classList.remove('is-hidden')
+            pageEmptyWrapper.classList.remove('is-hidden');
             break;
         
         case 'error' :

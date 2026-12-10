@@ -1376,8 +1376,119 @@ main {
     font-size: 0.875rem;
     position: relative;
 }
+.catalog__page-empty {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 24px 24px 30px;
+    gap: 24px;
+    border-radius: 5px;
+}
+.catalog__page-empty-wrapper {
+    background:
+        radial-gradient(
+            ellipse at top right,
+            rgba(0, 240, 255, 0.09),
+            transparent 35%
+        ),
+        radial-gradient(
+            ellipse at bottom left,
+            rgba(0, 240, 255, 0.09),
+            transparent 35%
+        ),
+        #17191D;
+    border: 1px solid #00F0FF66;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+.catalog__page-empty-icon-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    background-color: #201F1F;
+    border: 1px solid #00F0FF66;
+    filter: drop-shadow(0 0 20px #00F0FF1A);
+}
+.catalog__page-empty-icon {
+    color: #00F0FF;
+    font-size: 32px;
+    font-weight: bold;
+}
+.catalog__page-empty-text-wrapper {
+    text-align: center;
+}
+.catalog__page-empty-text-label {
+    font-size: 1.25rem;
+    font-weight: bold;
+    color: #E5E2E1;
+    margin: 0 0 12px;
+}
+.catalog__page-empty-text-description {
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: #B9CACB;
+    margin: 0;
+}
+.catalog__page-empty-buttons {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+}
+.catalog__page-empty-first-page-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border-radius: 5px;
+    font-size: 0.875rem;
+    font-weight: bold;
+    color: #002022;
+    background-color: #00F0FF;
+    width: 100%;
+    height: 48px;
+    border: none;
+    cursor: pointer;
+    transition:
+        background-color 0.2s ease,
+        color 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        transform 0.2s ease;
+}
+.catalog__page-empty-first-page-button:hover {
+    background-color: #5BFAFF;
+    box-shadow: 0 0 15px #00F0FF55;
+    transform: translateY(-2px);
+}
+.catalog__page-empty-first-page-button:active {
+    transform: translateY(0);
+    box-shadow: none;
+}
+.catalog__page-empty-first-page-button:focus-visible {
+    outline: 2px solid #00F0FF;
+    outline-offset: 3px;
+}
 /*Изначально брейкпоинт был запланирован на 680 px с учётом будущих возможностей. Позже я увеличил его значение  на 40 px, чтобы объединить несколько изменений в одном медиазапросе и избежать создания отдельного брейкпоинта для этого списка. Благодаря этому форма поиска и футер корректно отображаются при увеличенной ширине экрана.*/
 @media (min-width:753px) {
+    .catalog__page-empty {
+    max-width: 576px;
+    }
+    .catalog__page-empty-wrapper {
+        padding: 48px 0 72px;
+    }
+    .catalog__page-empty-buttons {
+        flex-direction: row;
+        gap: 16px;
+    }
+    .catalog__page-empty-first-page-button {
+        width: 50%;
+    }
     .catalog__disconnected {
         max-width: 670px;
     }
@@ -1576,7 +1687,8 @@ main {
     .catalog__timeout-wrapper,
     .catalog__disconnected-wrapper,
     .catalog__no-matches-wrapper,
-    .catalog__wrong-key-wrapper {
+    .catalog__wrong-key-wrapper,
+    .catalog__page-empty-wrapper {
         min-height: 600px;
     }
     .api__login-form {
@@ -1779,7 +1891,8 @@ main {
     .login__button--connect:hover,
     .catalog__timeout-reconnect-button:hover,
     .catalog__no-matches-drop-filtrs-button:hover,
-    .catalog__disconnected-connect-button:hover {
+    .catalog__disconnected-connect-button:hover,
+    .catalog__page-empty-first-page-button:hover {
         background-color: #00F0FF;
         box-shadow: none;
         transform: none;
