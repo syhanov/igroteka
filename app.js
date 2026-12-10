@@ -159,6 +159,7 @@ timeoutCheckKeyButton.addEventListener('click', function() {
 })
 noMatchesDropFiltrsButton.addEventListener('click', function() {
     cancelPendingSearch()
+    state.page = 1
     state.genre = '';
     state.platform = '';
     state.sort = 'default';
@@ -167,6 +168,7 @@ noMatchesDropFiltrsButton.addEventListener('click', function() {
 })
 noMatchesShowAllGamesButton.addEventListener('click', function() {
     cancelPendingSearch()
+    state.page = 1;
     state.query = '';
     state.genre = '';
     state.platform = '';
@@ -218,6 +220,7 @@ document.addEventListener('keydown', function(event){
 input.addEventListener('keydown', function(event){
         if(event.key === 'Escape'){
         cancelPendingSearch()
+        state.page = 1
         input.value = '';
         state.query = '';
         searchGames();
@@ -246,6 +249,7 @@ form.addEventListener('submit', function(event){
 genresSelect.addEventListener('change', function() {
     cancelPendingSearch()
     state.genre = genresSelect.value
+    state.page = 1
   
     searchGames();
 })
@@ -253,6 +257,7 @@ genresSelect.addEventListener('change', function() {
 platformsSelect.addEventListener('change', function() {
     cancelPendingSearch()
     state.platform = platformsSelect.value
+    state.page = 1
    
     searchGames();
 })
@@ -260,12 +265,14 @@ platformsSelect.addEventListener('change', function() {
 sortFilteredGames.addEventListener('change', function() {
     cancelPendingSearch()
     state.sort = sortFilteredGames.value
+    state.page = 1
    
     searchGames();
 })
 
 resetButton.addEventListener('click', function(event) {
     cancelPendingSearch()
+    state.page = 1
     state.query = '';
     state.genre = '';
     state.platform = '';
