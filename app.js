@@ -475,6 +475,8 @@ async function connectToApi(apiKey) {
         let sortedGenres = getSortedGenresOrPlatforms(rawgGenres)
         let sortedPlatforms = getSortedGenresOrPlatforms(rawgPlatforms)
 
+        genresSelect.innerHTML = '';
+        platformsSelect.innerHTML = '';
         initializeCatalog(sortedGenres, sortedPlatforms)
 
         let genreNames = sortedGenres.map(function(genre) {
