@@ -45,7 +45,6 @@ let searchController = null;
 
 let rawgGenres = []
 let rawgPlatforms = []
-let totalGames = 0
 
 let state = {
     query: '',
@@ -1360,80 +1359,6 @@ function getSortedGenresOrPlatforms(options) {
         return a.name.localeCompare(b.name);
     })
     return sortedOptionArray
-}
-
-function selectGames(games, state) {
-    let selectedGames = games.filter(function(game) {
-    let isNameMatch = game.name.toLowerCase().includes(state.query.trim().toLowerCase())
-    let isGenreMatch = state.genre === '' || game.genres.includes(state.genre)
-    let isPlatformMatch = state.platform === '' || game.platforms.includes(state.platform)
-        return (
-            isNameMatch &&
-            isGenreMatch &&
-            isPlatformMatch
-        );
-    })
-    return sortNewGamesArray(selectedGames, state)
-}
-
-function sortNewGamesArray(array, state) {
-    let newArray = [...array]
-    if (state.sort === "rating-desc") {
-        newArray.sort(function(a, b) {
-            if (a.rating === null && b.rating === null) {
-                return a.id - b.id;
-            }
-
-            if (a.rating === null) {
-                return 1;
-            }
-
-            if (b.rating === null) {
-                return -1;
-            }
-
-            return b.rating - a.rating || a.id - b.id;
-        });
-    }
-    else if (state.sort === "released-desc") {
-        newArray.sort(function(a, b) {
-            if (a.released === null && b.released === null) {
-                return a.id - b.id;
-            }
-
-            if (a.released === null) {
-                return 1;
-            }
-
-            if (b.released === null) {
-                return -1;
-            }
-
-            return b.released.localeCompare(a.released) || a.id - b.id;
-        });
-    }
-    else if (state.sort === "name-asc") {
-        newArray.sort(function(a, b) {
-            if (a.name === null && b.name === null) {
-                return a.id - b.id;
-            }
-
-            if (a.name === null) {
-                return 1;
-            }
-
-            if (b.name === null) {
-                return -1;
-            }
-
-            return a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }) || a.id - b.id;
-        });
-    }
-    else if (state.sort === "default") {
-        return newArray;
-    }
-
-    return newArray;
 }
 
 //Блок 6. Общие вспомогательные функции
