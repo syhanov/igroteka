@@ -784,6 +784,8 @@ function renderGamesState() {
     showApiMessage('hide');
     apiPassword.classList.remove('wrong__password');
 
+    let shownGames = (state.page - 1) * 20 + gamesState.games.length;
+
     switch(gamesState.status) {
         case 'loading':
             form.inert = false
@@ -793,7 +795,7 @@ function renderGamesState() {
         case 'success' :
             form.inert = false
             catalog.innerHTML = renderCatalog(gamesState.games)
-            gamesCount.textContent = `показанно ${gamesState.games.length} из ${gamesState.count}`
+            gamesCount.textContent = `показанно ${shownGames} из ${gamesState.count}`
             gamesCount.classList.remove('is-hidden')
             pagesCount.textContent = `страница ${state.page} из ${totalPages}`
             pagesCount.classList.remove('is-hidden')
