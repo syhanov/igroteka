@@ -1394,6 +1394,16 @@ function getSortedGenresOrPlatforms(options) {
 
 //Блок 6. Общие вспомогательные функции
 
+function shouldHandleLinkClick(event, link) {
+    if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0 || event.defaultPrevented) {
+        return false
+    }
+    if(link.target.toLowerCase() === '_blank' || link.hasAttribute('download') || link.origin !== location.origin) {
+        return false
+    }
+    return true
+}
+
 function formatYear(released) {
     if(!released){
         return '';
