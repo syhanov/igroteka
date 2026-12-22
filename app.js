@@ -100,6 +100,10 @@ let requestVersion = 0;
 
 const API_BASE_URL = 'https://api.rawg.io/api/';
 
+document.querySelectorAll('img[src]').forEach(function(img) {
+    img.src = resolveAssetUrl(img.getAttribute('src'))
+})
+
 //Блок 2. Запуск
 
 async function init() {
@@ -1393,17 +1397,6 @@ function getSortedGenresOrPlatforms(options) {
 }
 
 //Блок 6. Общие вспомогательные функции
-
-function shouldHandleLinkClick(event, link) {
-    if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0 || event.defaultPrevented) {
-        return false
-    }
-    if(link.target.toLowerCase() === '_blank' || link.hasAttribute('download') || link.origin !== location.origin) {
-        return false
-    }
-    return true
-}
-
 function formatYear(released) {
     if(!released){
         return '';
