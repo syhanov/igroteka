@@ -38,31 +38,10 @@ const apiApprowMessage = document.querySelector('.api__approw')
 const apiDeclineMessage = document.querySelector('.api__decline')
 const apiDisconnectedMessage = document.querySelector('.api__disconnected')
 const apiStorageErrorMessage = document.querySelector('.api__storage-error')
-let currentApiKey = ''
 
 let apiController = null;
 let searchController = null;
 
-let rawgGenres = []
-let rawgPlatforms = []
-
-let state = {
-    query: '',
-    genre: '',
-    platform: '',
-    sort: 'default',
-    page: 1
-};
-
-let gamesState = {
-    status: 'disconnected',
-    games: [],
-    count: 0,
-    next: null,
-    previous: null,
-    error: null,
-    errorType: null
-};
 
 const catalogLoading = document.querySelector('.catalog__loading');
 const catalogState = document.querySelector('.catalog__state');
@@ -100,6 +79,53 @@ let requestVersion = 0;
 
 const API_BASE_URL = 'https://api.rawg.io/api/';
 
+const initialState = {
+    authStatus: 'disconnected',
+    apiKey: null,
+
+    dictionaries: {
+        genres: [],
+        platforms: []
+    },
+
+    dictionariesStatus: 'idle',
+    authError: null,
+
+    catalogQuery: {
+        query: '',
+        genre: '',
+        platform: '',
+        sort: 'default',
+        page: 1
+    },
+
+    catalogView: {
+        status: 'disconnected',
+        games: [],
+        count: 0,
+        next: null,
+        previous: null,
+        error: null,
+        errorType: null
+    },
+
+    lastCatalogUrl: null,
+
+    gameView: {
+        status: 'idle',
+        game: null,
+        error: null
+    }
+};
+
+const store = new Store(initialState)
+
+store.subscribe(function(next, prev) {
+    if(next.catalogView !== prev.catalogView) {
+        renderGamesState();
+    }
+});
+
 document.querySelectorAll('img[src]').forEach(function(img) {
     img.src = resolveAssetUrl(img.getAttribute('src'))
 })
@@ -133,10 +159,8 @@ apiForm.addEventListener("submit", function(event) {
     if(!newApiKey) {
         return
     }
-
-    currentApiKey = newApiKey;
     
-    connectToApi(currentApiKey);
+    connectToApi(newApiKey);
 })
 seePasswordButton.addEventListener('pointerdown', function() {
     apiPassword.type = 'text'
@@ -163,21 +187,31 @@ timeoutCheckKeyButton.addEventListener('click', function() {
 })
 noMatchesDropFiltrsButton.addEventListener('click', function() {
     cancelPendingSearch()
-    state.page = 1
-    state.genre = '';
-    state.platform = '';
-    state.sort = 'default';
-    syncFormWithState(state)
+    store.setState({
+        catalogQuery: {
+            ...store.getState().catalogQuery,
+            page: 1,
+            genre: '',
+            platform: '',
+            sort: 'default',
+        }
+    })
+
+    syncFormWithState(store.getState().catalogQuery)
     searchGames();
 })
 noMatchesShowAllGamesButton.addEventListener('click', function() {
     cancelPendingSearch()
-    state.page = 1;
-    state.query = '';
-    state.genre = '';
-    state.platform = '';
-    state.sort = 'default';
-    syncFormWithState(state)
+    store.setState({
+        catalogQuery: {
+            query: '',
+            page: 1,
+            genre: '',
+            platform: '',
+            sort: 'default',
+        }
+    })
+    syncFormWithState(store.getState().catalogQuery)
     searchGames();
 })
 DisconnectedConnectButton.addEventListener('click', function() {
@@ -187,7 +221,12 @@ fixKeyButton.addEventListener('click', function() {
     apiPassword.focus();
 })
 firstPageButton.addEventListener('click', function() {
-    state.page = 1;
+    store.setState({
+        catalogQuery: {
+            ...store.getState().catalogQuery,
+            page: 1
+        }
+    });
     searchGames();
 });
 
@@ -199,7 +238,7 @@ catalog.addEventListener('click', function(event){
     }
     const id = card.dataset.id
 
-    const game = gamesState.games.find(function(currentGame){
+    const game = store.getState().catalogView.games.find(function(currentGame){
         return currentGame.id === Number(id)
     })
 
@@ -228,9 +267,14 @@ document.addEventListener('keydown', function(event){
 input.addEventListener('keydown', function(event){
         if(event.key === 'Escape'){
         cancelPendingSearch()
-        state.page = 1
+        store.setState({
+            catalogQuery: {
+                ...store.getState().catalogQuery,
+                page: 1,
+                query: ''
+            }
+        });
         input.value = '';
-        state.query = '';
         searchGames();
         return
 }
@@ -238,9 +282,14 @@ input.addEventListener('keydown', function(event){
 
 input.addEventListener('input', function(){
     requestVersion += 1
-    state.query = input.value
-    state.page = 1
-    updateUrl(state)
+    store.setState({
+        catalogQuery: {
+            ...store.getState().catalogQuery,
+            page: 1,
+            query: input.value
+        }
+    });
+    updateUrl(store.getState().catalogQuery)
 
     if(searchController) {
         searchController.abort()
@@ -256,41 +305,61 @@ form.addEventListener('submit', function(event){
 
 genresSelect.addEventListener('change', function() {
     cancelPendingSearch()
-    state.genre = genresSelect.value
-    state.page = 1
+    store.setState({
+        catalogQuery: {
+            ...store.getState().catalogQuery,
+            page: 1,
+            genre: genresSelect.value
+        }
+    });
   
     searchGames();
 })
 
 platformsSelect.addEventListener('change', function() {
     cancelPendingSearch()
-    state.platform = platformsSelect.value
-    state.page = 1
-   
+    store.setState({
+        catalogQuery: {
+            ...store.getState().catalogQuery,
+            page: 1,
+            platform: platformsSelect.value
+        }
+    });
+    
     searchGames();
 })
 
 sortFilteredGames.addEventListener('change', function() {
     cancelPendingSearch()
-    state.sort = sortFilteredGames.value
-    state.page = 1
+    store.setState({
+        catalogQuery: {
+            ...store.getState().catalogQuery,
+            page: 1,
+            sort: sortFilteredGames.value
+        }
+    });
    
     searchGames();
 })
 
 resetButton.addEventListener('click', function(event) {
     cancelPendingSearch()
-    state.page = 1
-    state.query = '';
-    state.genre = '';
-    state.platform = '';
-    state.sort = 'default';
+    store.setState({
+        catalogQuery: {
+            page: 1,
+            query: '',
+            genre: '',
+            platform: '',
+            sort: 'default'
+        }
+    });
+    syncFormWithState(store.getState().catalogQuery);
     searchGames();
 })
 
 paginationNumbers.addEventListener('click', function(event) {
     
-    if(gamesState.status === 'loading') {
+    if(store.getState().catalogView.status === 'loading') {
         return;
     }
     let currentButton = event.target.closest('button')
@@ -305,25 +374,40 @@ paginationNumbers.addEventListener('click', function(event) {
     }
 
     cancelPendingSearch();
-    state.page = page;
+    store.setState({
+        catalogQuery: {
+            ...store.getState().catalogQuery,
+            page: page,
+        }
+    });
 
     searchGames();
     currentButton.classList.add('pagination__button--active');
 })
 
 prevPageButtonArrow.addEventListener('click', function() {
-    if(gamesState.previous) {
-        cancelPendingSearch() 
-        state.page -= 1
+    if(store.getState().catalogView.previous) {
+        cancelPendingSearch()
+        store.setState({
+            catalogQuery: {
+                ...store.getState().catalogQuery,
+                page: store.getState().catalogQuery.page - 1
+            }
+        });
 
         searchGames()
         return
     }
 })
 nextPageButtonArrow.addEventListener('click', function() {
-    if(gamesState.next) {
+    if(store.getState().catalogView.next) {
         cancelPendingSearch()  
-        state.page += 1
+        store.setState({
+            catalogQuery: {
+                ...store.getState().catalogQuery,
+                page: store.getState().catalogQuery.page + 1
+            }
+        });
 
         searchGames()
         return
@@ -426,9 +510,12 @@ function debounceQueryChange() {
 }
 
 function apiAutoConnect() {
-    currentApiKey = localStorage.getItem('igroteka:rawg-key')
-    if(currentApiKey) {
-        return connectToApi(currentApiKey)
+    let apiKey = localStorage.getItem('igroteka:rawg-key')
+    store.setState({
+        apiKey: apiKey 
+    })
+    if(apiKey) {
+        return connectToApi(apiKey)
     }
     else {
         return
@@ -437,7 +524,16 @@ function apiAutoConnect() {
 
 function deleteApiKey() {
     localStorage.removeItem('igroteka:rawg-key');
-    currentApiKey = null;
+    store.setState({
+        apiKey: null,
+        authStatus: 'disconnected',
+        authError: null,
+        dictionariesStatus: 'idle',
+        dictionaries: {
+            genres: [],
+            platforms: []
+        }
+    })
     cancelPendingSearch();
     if(apiController) {
         apiController.abort();
@@ -450,16 +546,17 @@ function deleteApiKey() {
 
     apiPassword.value = '';
 
-    gamesState = {
-        status: 'disconnected',
-        games: [],
-        count: 0,
-        next: null,
-        previous: null,
-        error: null,
-        errorType: null
-    };
-    renderGamesState()
+    store.setState({
+        catalogView: {
+            status: 'disconnected',
+            games: [],
+            count: 0,
+            next: null,
+            previous: null,
+            error: null,
+            errorType: null
+        }
+    });
 }
 
 function cancelPendingSearch() {
@@ -473,17 +570,31 @@ async function connectToApi(apiKey) {
     }
     apiController = new AbortController();
     let signal = apiController.signal
-    gamesState.status = 'loading';
-    renderGamesState();
+    store.setState({
+        catalogView: {
+            ...store.getState().catalogView,
+            status: 'loading',
+        },
+            authStatus: 'connecting',
+            authError: null
+    });
     try {
+       store.setState({
+            dictionariesStatus: 'loading'
+        });
         let results = await loadDictionaries(apiKey, signal)
         let dictionaries = results
-        rawgGenres = dictionaries.genres
-        rawgPlatforms = dictionaries.platforms
+        store.setState({
+            dictionaries: {
+                genres: dictionaries.genres,
+                platforms: dictionaries.platforms
+            },
+            dictionariesStatus: 'success'
+        })
 
-
-        let sortedGenres = getSortedGenresOrPlatforms(rawgGenres)
-        let sortedPlatforms = getSortedGenresOrPlatforms(rawgPlatforms)
+        let storeDictionaries = store.getState().dictionaries
+        let sortedGenres = getSortedGenresOrPlatforms(storeDictionaries.genres)
+        let sortedPlatforms = getSortedGenresOrPlatforms(storeDictionaries.platforms)
 
         genresSelect.querySelectorAll('option:not(:first-child)').forEach(function(option) {
             option.remove();
@@ -503,10 +614,18 @@ async function connectToApi(apiKey) {
         });
 
         const urlParams = getUrlParams()
-        state = paramsToState(genreNames, platformNames, urlParams) // Восстанавливаем состояние из URL
-        syncFormWithState(state) // Синхронизирует поля формы с состоянием приложения
-        updateUrl(state)
+        let catalogQuery  = paramsToState(genreNames, platformNames, urlParams) // Восстанавливаем состояние из URL
+        store.setState({
+            catalogQuery: catalogQuery
+        });
+        syncFormWithState(store.getState().catalogQuery) // Синхронизирует поля формы с состоянием приложения
+        updateUrl(store.getState().catalogQuery)
 
+
+        store.setState({
+            authStatus: 'connected',
+            authError: null
+        });
         searchGames()
 
         apiPassword.value = ''
@@ -518,16 +637,33 @@ async function connectToApi(apiKey) {
 
         console.error(error);
 
-        gamesState.error = error;
-        gamesState.status = 'error';
+        store.setState({
+            catalogView: {
+                ...store.getState().catalogView,
+                error: error,
+                status: 'error'
+            },
+            authStatus: 'error',
+            authError: error,
+            dictionariesStatus: 'error'
+        });
 
         if(error.status === 401 || error.status === 403) {
-            gamesState.errorType = 'wrong-key';
+            store.setState({
+                catalogView: {
+                    ...store.getState().catalogView,
+                    errorType: 'wrong-key'
+                },
+            });
         } else {
-            gamesState.errorType = 'timeout';
+            store.setState({
+                catalogView: {
+                    ...store.getState().catalogView,
+                    errorType: 'timeout'
+                },
+            });
         }
 
-        renderGamesState();
     }
     finally {
     }
@@ -535,9 +671,9 @@ async function connectToApi(apiKey) {
 
 async function searchGames() {
     let currentVersion = requestVersion;
-    let currentState = {...state}
-    
-    updateUrl(state);
+    let currentState = {...store.getState().catalogQuery};   
+    console.log('SEARCH STATE:', currentState); 
+    updateUrl(store.getState().catalogQuery);
     if(searchController) {
         searchController.abort()
     }
@@ -547,9 +683,18 @@ async function searchGames() {
     showGamesLoading()
 
     try {
-        let url = createGameUrl(currentState, currentApiKey, rawgGenres, rawgPlatforms)
-        let data = await fetchData(url, controller.signal)
+        let apiKey = store.getState().apiKey
+        let dictionariesStore = store.getState().dictionaries
+        let url = createGameUrl(currentState, apiKey, dictionariesStore.genres, dictionariesStore.platforms)
+        console.log('GAMES URL:', url.toString());
+        store.setState({
+            lastCatalogUrl: url
+        });
+        let data = await fetchData(store.getState().lastCatalogUrl, controller.signal)
         data = validatePaginatedResponse(data);
+        console.log('RAWG RESULTS:', data.results.slice(0, 10).map(function(game) {
+            return game.name;
+        }));
 
         if(searchController !== controller) {
             return
@@ -557,24 +702,49 @@ async function searchGames() {
         if(currentVersion !== requestVersion) {
             return;
         }
-        gamesState.games = data.results.map(function(rawGame) {
-                return normalizeGame(rawGame);
-            });
-        gamesState.count = data.count
-        gamesState.next = data.next
-        gamesState.previous = data.previous
+        store.setState({
+            catalogView: {
+                ...store.getState().catalogView,
+                    games: data.results.map(function(rawGame) {
+                        return normalizeGame(rawGame)
+                    }),
+                    count: data.count,
+                    next: data.next,
+                    previous: data.previous
+                }
+        });
 
         if(data.count === 0 && data.results.length === 0) {
-            gamesState.status = 'empty'
+            store.setState({
+                catalogView: {
+                    ...store.getState().catalogView,
+                    status: 'empty',
+                    error: null,
+                    errorType: null
+                }
+            });
         }
         else if(data.count > 0 && data.results.length === 0) {
-            gamesState.status = 'page-empty';
+            store.setState({
+                catalogView: {
+                    ...store.getState().catalogView,
+                    status: 'page-empty',
+                    error: null,
+                    errorType: 'page-empty'
+                }
+            });
         }
         else {
-            gamesState.status = 'success'
+            store.setState({
+                catalogView: {
+                    ...store.getState().catalogView,
+                    status: 'success',
+                    error: null,
+                    errorType: null
+                }
+            });
         }
-
-        renderGamesState()
+        
         }
     catch(error) {
         if(searchController !== controller) {
@@ -587,16 +757,30 @@ async function searchGames() {
             return
         }
 
-        gamesState.error = error;
-        gamesState.status = 'error';
+        store.setState({
+            catalogView: {
+                ...store.getState().catalogView,
+                error: error,
+                status: 'error'
+            }
+        });
 
         if(error.status === 401 || error.status === 403) {
-            gamesState.errorType = 'wrong-key';
+            store.setState({
+                catalogView: {
+                    ...store.getState().catalogView,
+                    errorType: 'wrong-key'
+                }
+            });
         } else {
-            gamesState.errorType = 'timeout';
+            store.setState({
+                catalogView: {
+                    ...store.getState().catalogView,
+                    errorType: 'timeout'
+                }
+            });
         }
 
-        renderGamesState();
         console.error(error);
         }
 }
@@ -625,14 +809,13 @@ async function loadDictionaries(apiKey, signal) {
         fetchDictionary('platforms', apiKey, signal)
     ]);
 
-    rawgGenres = results[0]
-    rawgPlatforms = results[1]
-    saveDictionaries()
+    let dictionariesStore = {
+        genres: results[0],
+        platforms: results[1]
+    };
+    saveDictionaries(dictionariesStore.genres, dictionariesStore.platforms)
 
-    return {
-        genres: rawgGenres,
-        platforms: rawgPlatforms
-    }
+    return dictionariesStore
 }
 
 async function fetchData(url, signal) {
@@ -771,15 +954,15 @@ function updateSliderCardClasses() {
 
 function renderGamesState() {
     renderPagination()
-    prevPageButtonArrow.disabled = !gamesState.previous;
-    nextPageButtonArrow.disabled = !gamesState.next;
+    prevPageButtonArrow.disabled = !store.getState().catalogView.previous;
+    nextPageButtonArrow.disabled = !store.getState().catalogView.next;
 
     pageEmptyWrapper.classList.add('is-hidden');
     catalogLoading.classList.add('is-hidden')
     catalogState.classList.add('is-hidden')
     gamesCount.classList.add('is-hidden')
     pagesCount.classList.add('is-hidden')
-    let totalPages = Math.ceil(gamesState.count / 20);
+    let totalPages = Math.ceil(store.getState().catalogView.count / 20);
     timeoutWrapper.classList.add('is-hidden')
     wrongKeyWrapper.classList.add('is-hidden')
     noMatchesWrapper.classList.add('is-hidden')
@@ -788,9 +971,9 @@ function renderGamesState() {
     showApiMessage('hide');
     apiPassword.classList.remove('wrong__password');
 
-    let shownGames = (state.page - 1) * 20 + gamesState.games.length;
+    let shownGames = (store.getState().catalogQuery.page - 1) * 20 + store.getState().catalogView.games.length;
 
-    switch(gamesState.status) {
+    switch(store.getState().catalogView.status) {
         case 'loading':
             form.inert = false
             catalogLoading.classList.remove('is-hidden')
@@ -798,10 +981,10 @@ function renderGamesState() {
 
         case 'success' :
             form.inert = false
-            catalog.innerHTML = renderCatalog(gamesState.games)
-            gamesCount.textContent = `показанно ${shownGames} из ${gamesState.count}`
+            catalog.innerHTML = renderCatalog(store.getState().catalogView.games)
+            gamesCount.textContent = `показанно ${shownGames} из ${store.getState().catalogView.count}`
             gamesCount.classList.remove('is-hidden')
-            pagesCount.textContent = `страница ${state.page} из ${totalPages}`
+            pagesCount.textContent = `страница ${store.getState().catalogQuery.page} из ${totalPages}`
             pagesCount.classList.remove('is-hidden')
             catalog.classList.remove('is-hidden')
             showApiMessage('approw')
@@ -810,7 +993,7 @@ function renderGamesState() {
 
         case 'empty' :
             form.inert = false
-            noMatchesText.textContent = "«" + state.query + "»"
+            noMatchesText.textContent = "«" + store.getState().catalogQuery.query + "»"
             gamesCount.classList.remove('is-hidden')
             catalogState.classList.remove('is-hidden')
             noMatchesWrapper.classList.remove('is-hidden')
@@ -824,29 +1007,29 @@ function renderGamesState() {
             break;
         
         case 'error' :
-            if(gamesState.errorType === 'timeout') {
+            if(store.getState().catalogView.errorType === 'timeout') {
                 form.inert = false
-                        if(gamesState.error.status === 429) {
+                        if(store.getState().catalogView.error.status === 429) {
                             timeoutTextLabel.textContent = 'Превышен лимит запросов к RAWG API'
                             timeoutTextDescription.textContent = 'Сервер временно ограничил количество запросов. Подождите немного и повторите попытку позже.'
                             timeoutHttpStatus.textContent = 'HTTP 429 · Too Many Requests'
                         }
-                        else if(gamesState.error.status === 500) {
+                        else if(store.getState().catalogView.error.status === 500) {
                             timeoutTextLabel.textContent = 'Не удалось получить список игр'
                             timeoutTextDescription.textContent = 'На стороне RAWG API произошла внутренняя ошибка. Попробуйте повторить запрос через некоторое время.'
                             timeoutHttpStatus.textContent = 'HTTP 500 · Internal Server Error'
                         }
-                        else if(gamesState.error.status === 503) {
+                        else if(store.getState().catalogView.error.status === 503) {
                             timeoutTextLabel.textContent = 'RAWG API временно недоступен'
                             timeoutTextDescription.textContent = 'Сервер временно не может обработать запрос. Подождите немного и попробуйте загрузить каталог снова.'
                             timeoutHttpStatus.textContent = 'HTTP 503 · Service Unavailable'
                         }
-                        else if(gamesState.error instanceof TypeError) {
+                        else if(store.getState().catalogView.error instanceof TypeError) {
                             timeoutTextLabel.textContent = 'Не удалось связаться с RAWG API'
                             timeoutTextDescription.textContent = 'Проверьте подключение к интернету и попробуйте загрузить каталог повторно. Возможно, соединение с сервером было прервано.'
                             timeoutHttpStatus.textContent = 'Ошибка соединения'
                         }
-                        else if(gamesState.error instanceof SyntaxError) {
+                        else if(store.getState().catalogView.error instanceof SyntaxError) {
                             timeoutTextLabel.textContent = 'Не удалось обработать ответ сервера'
                             timeoutTextDescription.textContent = 'RAWG API вернул данные в неожиданном формате. Попробуйте повторить запрос позже.'
                             timeoutHttpStatus.textContent = 'Invalid Response'
@@ -859,14 +1042,14 @@ function renderGamesState() {
                 catalogState.classList.remove('is-hidden')
                 timeoutWrapper.classList.remove('is-hidden')
             }
-            else if(gamesState.errorType === 'wrong-key') {
+            else if(store.getState().catalogView.errorType === 'wrong-key') {
                 form.inert = false
-                if(gamesState.error.status === 401) {
+                if(store.getState().catalogView.error.status === 401) {
                     wrongKeyTextLabel.textContent = 'Для загрузки каталога требуется активный API-ключ RAWG'
                     wrongKeyTextDescription.textContent = 'Сервер отклонил предоставленный API-ключ. Проверьте правильность токена и укажите действующий ключ в форме подключения выше.'
                     wrongKeyHttpStatus.textContent = 'HTTP 401 · Unauthorized'
                 }
-                else if(gamesState.error.status === 403) {
+                else if(store.getState().catalogView.error.status === 403) {
                     wrongKeyTextLabel.textContent = 'Сервер запретил доступ к каталогу'
                     wrongKeyTextDescription.textContent = 'Запрос отклонён сервером. Проверьте доступность API-ключа и его разрешения, затем попробуйте подключиться снова.'
                     wrongKeyHttpStatus.textContent = 'HTTP 403 · Forbidden'
@@ -887,13 +1070,13 @@ function renderGamesState() {
 }
 
 function renderPagination() {
-    let totalPages = Math.ceil(gamesState.count / 20);
+    let totalPages = Math.ceil(store.getState().catalogView.count / 20);
     let paginationHtml = '';
-    let currentPage = state.page;
+    let currentPage = store.getState().catalogQuery.page;
     let nextPage = Math.min(totalPages, currentPage + 1);
     let previousPage = Math.max(1, currentPage - 1);
 
-    if(totalPages < 2 || gamesState.status !== 'success') {
+    if(totalPages < 2 || store.getState().catalogView.status !== 'success') {
         paginationContainer.classList.add('is-hidden');
         paginationNumbers.innerHTML = '';
         return;
@@ -1070,23 +1253,26 @@ function showApiMessage(type) {
 }
 
 function getAndSaveApiKey() {
-    let apiKey = apiPassword.value.trim()
-    if(!apiKey){
+    let newApiKey = apiPassword.value.trim()
+    if(!newApiKey){
         return null
     }
-    localStorage.setItem('igroteka:rawg-key', apiKey)
-    return apiKey
+    localStorage.setItem('igroteka:rawg-key', newApiKey)
+    store.setState({
+        apiKey: newApiKey
+    });
+    return newApiKey
 }
 
-function saveDictionaries() {
-    let platforms = rawgPlatforms.map(function(platform) {
+function saveDictionaries(genres, platforms) {
+    let savedPlatforms = platforms.map(function(platform) {
         return {
             id: platform.id,
             name: platform.name
         }
     })
 
-    let genres = rawgGenres.map(function(genre) {
+    let savedGenres = genres.map(function(genre) {
         return {
             id: genre.id,
             name: genre.name
@@ -1094,8 +1280,8 @@ function saveDictionaries() {
     })
 
     let dictionaries = {
-        platforms,
-        genres,
+        platforms: savedPlatforms,
+        genres: savedGenres,
         savedAt: Date.now()
     }
     try {
@@ -1196,15 +1382,18 @@ function normalizeGame(rawGame) {
 }
 
 function showGamesLoading() {
-    gamesState.status = 'loading';
-    gamesState.games = [];
-    gamesState.count = 0;
-    gamesState.next = null;
-    gamesState.previous = null;
-    gamesState.error = null;
-    gamesState.errorType = null;
+    store.setState({
+        catalogView: {
+            status: 'loading',
+            games: [],
+            count: 0,
+            next: null,
+            previous: null,
+            error: null,
+            errorType: null
+        }
+    });
 
-    renderGamesState();
 }
 
 function createGameUrl(state, apiKey, genres, platforms) {
