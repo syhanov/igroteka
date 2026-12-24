@@ -1402,6 +1402,7 @@ function createGameUrl(state, apiKey, genres, platforms) {
 
     if(state.query.trim() !== '') {
         url.searchParams.set('search', state.query.trim())
+        url.searchParams.set('search_exact', 'true')
     }
     if(state.genre !== '') {
         let currentGenresObject = genres.find(function(genre) {
