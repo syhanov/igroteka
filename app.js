@@ -1,9 +1,7 @@
 //Блок 1. Селекторы и исходные значения
 const catalog = document.querySelector('.games__cards')
 
-const modal = document.querySelector('.modal__content')
 const overlay = document.querySelector('.modal-overlay')
-const overlayCloseButton = document.querySelector('.modal__close')
 
 const input = document.querySelector('.filter-form__search');
 const form = document.querySelector('.filter-form')
@@ -41,6 +39,8 @@ const apiStorageErrorMessage = document.querySelector('.api__storage-error')
 
 let apiController = null;
 let searchController = null;
+let gameController = null;
+let gameRequestVersion = 0;
 
 
 const catalogLoading = document.querySelector('.catalog__loading');
@@ -76,6 +76,30 @@ const nextPageButtonArrow = document.querySelector('.pagination__button--next')
 const pagesCount = document.querySelector('.pagination__count')
 
 let requestVersion = 0;
+
+const catalogScreen = document.querySelector('#catalog-screen');
+const gameScreen = document.querySelector('#game-screen');
+const thumbnails = document.querySelector('.game__thumbnails')
+const notFound = document.querySelector('.not-found-screan')
+
+const gamePageRating = document.querySelector('.game__rating')
+const gamePageMetacritic = document.querySelector('.game__metacritic')
+const gamePageTitle = document.querySelector('.game__title')
+const gamePageButton = document.querySelector('.game__button')
+const gamePageMainDescription = document.querySelector('.description__main')
+const gamePageReleased = document.querySelector('.released__content')
+const gamePageDeveloper = document.querySelector('.developer__content')
+const gamePagePublisher = document.querySelector('.publisher__content')
+const gamePageGenresList = document.querySelector('.badge__genres-list')
+const gamePagePlatformsList = document.querySelector('.badge__platforms-list')
+const gamePageImage = document.querySelector('.game__image')
+const gamePageThumbnails = document.querySelector('.game__thumbnails')
+
+const gamePagePrevButton = document.querySelector('.game__arrow--prev');
+const gamePageNextButton = document.querySelector('.game__arrow--next');
+let currentScreenshotIndex = 0;
+let currentScreenshot = []
+
 
 const API_BASE_URL = 'https://api.rawg.io/api/';
 
@@ -114,7 +138,8 @@ const initialState = {
     gameView: {
         status: 'idle',
         game: null,
-        error: null
+        error: null,
+        screenshots: []
     }
 };
 
@@ -124,7 +149,87 @@ store.subscribe(function(next, prev) {
     if(next.catalogView !== prev.catalogView) {
         renderGamesState();
     }
+    if(next.gameView !== prev.gameView) {
+        renderGameState(next.gameView.status);
+    }
 });
+
+function handleRoute(route) {
+    switchScreen(route.name)
+    if(route.name === 'catalog'|| route.name === 'not-found') {
+        cancelGameDetails()
+    }
+    else if(route.name === 'game') {
+        if(!isValidGameId(route.params.id)) {
+            cancelGameDetails()
+            store.setState({
+                gameView: {
+                    status: 'not-found',
+                    game: null,
+                    error: null
+                }
+            })
+        }
+        else {
+            loadGameDetails(route.params.id)
+        }
+    }
+}
+
+const router = new Router({
+    basePath: BASE_PATH,
+    routes: {
+        catalog: '/',
+        game: '/game/:id'
+    },
+    onRoute: handleRoute
+}); 
+
+document.querySelectorAll('#game-back-link, #game-back-link-not-found')
+    .forEach(function(link) {
+        link.href = router.toHref('/');
+    });
+
+function switchScreen(screenName) {
+    if(screenName === 'catalog') {
+        catalogScreen.classList.remove('is-hidden')
+        gameScreen .classList.add('is-hidden')
+        notFound .classList.add('is-hidden')
+    }
+    else if(screenName === 'game') {
+        catalogScreen.classList.add('is-hidden')
+        notFound.classList.add('is-hidden')
+        gameScreen .classList.remove('is-hidden')
+    }
+    else if (route.name === 'not-found') {
+        notFound.classList.remove('is-hidden')
+        gameScreen .classList.add('is-hidden')
+        catalogScreen .classList.add('is-hidden')
+    }
+}
+
+function renderGameState(status) {
+    let gameState = document.querySelector('.game__state');
+    let gameContent = document.querySelector('.game__content');
+
+    let loading = document.querySelector('.game__state-panel--loading');
+    let error = document.querySelector('.game__state-panel--error');
+    let notFound = document.querySelector('.game__state-panel--not-found');
+
+    gameState.classList.toggle('is-hidden', status === 'success');
+    gameContent.classList.toggle('is-hidden', status !== 'success');
+
+    loading.classList.toggle('is-hidden', status !== 'loading');
+    error.classList.toggle('is-hidden', status !== 'error');
+    notFound.classList.toggle('is-hidden', status !== 'not-found');
+
+    if (status === 'success') {
+        let gameView = store.getState().gameView;
+
+        renderGameContent(gameView.game);
+        renderGameScreenshots(gameView.screenshots);
+    }
+}
 
 document.querySelectorAll('img[src]').forEach(function(img) {
     img.src = resolveAssetUrl(img.getAttribute('src'))
@@ -134,6 +239,7 @@ document.querySelectorAll('img[src]').forEach(function(img) {
 
 async function init() {
     await apiAutoConnect()
+    router.start()
     renderGamesState()
 }
 
@@ -146,9 +252,6 @@ init()
 handleSliderMediaChange();
 
 sliderMedia.addEventListener('change', handleSliderMediaChange);
-
-
-
 
 
 apiForm.addEventListener("submit", function(event) {
@@ -238,24 +341,49 @@ catalog.addEventListener('click', function(event){
     }
     const id = card.dataset.id
 
-    const game = store.getState().catalogView.games.find(function(currentGame){
-        return currentGame.id === Number(id)
-    })
-
-    let modalGame = renderModalCard(game)
-    modal.innerHTML = modalGame;
-    overlay.classList.add('is-open')    
+    router.navigate('/game/' + id);    
 });
 
-overlayCloseButton.addEventListener('click', function(){
-    overlay.classList.remove('is-open')
-})
+gamePageThumbnails.addEventListener('click', function(event) {
+    let thumbnail = event.target.closest('.game__thumbnail');
+        if(!thumbnail) {
+            return
+        }
+    let allThumbnails = gamePageThumbnails.querySelectorAll('.game__thumbnail');
+    currentScreenshotIndex = Array.from(allThumbnails).indexOf(thumbnail);
+    showScreenshot(currentScreenshotIndex)
+});
 
-overlay.addEventListener('click', function(event){
-    if(event.target === overlay){
-        overlay.classList.remove('is-open')
+gamePageNextButton.addEventListener('click', function() {
+    if (currentScreenshotIndex < currentScreenshots.length - 1) {
+    showScreenshot(currentScreenshotIndex + 1);
+    }
+    else {
+        showScreenshot(0);
     }
 })
+gamePagePrevButton.addEventListener('click', function() {
+    if (currentScreenshotIndex > 0) {
+    showScreenshot(currentScreenshotIndex - 1);
+    }
+    else {
+        showScreenshot(currentScreenshots.length - 1);
+    }
+})
+
+function showScreenshot(index) {
+    let allThumbnails = gamePageThumbnails.querySelectorAll('.game__thumbnail');
+    currentScreenshotIndex = index;
+
+    gamePageImage.src = currentScreenshots[index];
+
+    allThumbnails.forEach(function(item) {
+    item.classList.remove('is-active')
+    item.setAttribute('aria-pressed', 'false')
+})
+    allThumbnails[index].classList.add('is-active')
+    allThumbnails[index].setAttribute('aria-pressed', 'true')
+}
 
 document.addEventListener('keydown', function(event){
     if(event.key === 'Escape' && overlay.classList.contains('is-open')){
@@ -855,6 +983,124 @@ async function fetchDictionary(dictionary, apiKey, signal) {
     return rawgDictionary 
 }
 
+async function fetchDetails(id, signal) {
+    let apiKey = store.getState().apiKey
+
+    let url = new URL(API_BASE_URL + 'games/' + id)
+    url.searchParams.set('key', apiKey)
+
+    let data = await fetchData(url, signal)
+    return normalizeGameDetails(data)
+}
+
+async function fetchGameScreenshots(id, signal) {
+    let apiKey = store.getState().apiKey
+
+    let url = new URL(API_BASE_URL + 'games/' + id + '/screenshots')
+    url.searchParams.set('key', apiKey)
+
+    let data = await fetchData(url, signal)
+    return data.results.map(function(img) {
+        return img.image
+    })
+}
+
+async function loadGameDetails(id) {
+    gameRequestVersion++
+    let requestVersion = gameRequestVersion
+    if(gameController) {
+        gameController.abort()
+    }
+    
+    store.setState({
+        gameView: {
+            status: 'loading',
+            game: null,
+            error: null,
+            screenshots: []
+        }
+    })
+    gameController = new AbortController()
+    let signal = gameController.signal
+    try{
+        let [game, screenshots] = await Promise.all([
+            fetchDetails(id, signal),
+            fetchGameScreenshots(id, signal)
+        ]);
+        if(requestVersion !== gameRequestVersion) {
+            return
+        }
+        store.setState({
+            gameView: {
+                status: 'success',
+                game: game,
+                error: null,
+                screenshots: screenshots
+            }
+        })
+    }
+    catch(error) {
+        if(requestVersion !== gameRequestVersion) {
+            return
+        }
+        else if(error.name === 'AbortError') {
+            return
+        }
+        else if(error.status === 404) {
+            store.setState({
+                gameView: {
+                    status: 'not-found',
+                    error: null,
+                    game: null,
+                    screenshots: []
+                }
+            })
+        }
+        else {
+            store.setState({
+                gameView: {
+                    status: 'error',
+                    game: null,
+                    error: error,
+                    screenshots: []
+                }
+            })
+        }
+    }
+}
+
+function renderGameContent(game){
+    gamePageTitle.textContent = game.name
+    gamePageRating.textContent = `RAWG ★ ${game.rating} / 5`
+    gamePageMetacritic.textContent = `Metacritic ${game.metacritic}`
+    gamePageButton.href = game.website
+    gamePageMainDescription.textContent = game.description
+    gamePageReleased.textContent = game.released.split('-').reverse().join('.')
+    gamePageDeveloper.textContent = game.developers.join(', ')
+    gamePagePublisher.textContent = game.publishers.join(', ')
+    renderBadges(gamePageGenresList, game.genres)
+    renderBadges(gamePagePlatformsList, game.platforms)
+}
+
+function renderBadges(container, items) {
+    let html = ``
+    for(let item of items) {
+        html += `<span class="badge__content-item">${item}</span>`
+    }
+    container.innerHTML = html
+}
+
+function cancelGameDetails() {
+    gameRequestVersion++
+
+    if(gameController) {
+        gameController.abort()
+    }
+
+    gameController = null
+
+}
+
 //Блок 4. Операции с интерфейсом и браузером
 
 function sliderInit() {
@@ -1069,6 +1315,31 @@ function renderGamesState() {
     }
 }
 
+function renderGameScreenshots(screenshots) {
+    let images = screenshots.length > 0
+        ? screenshots
+        : [store.getState().gameView.game.background_image];
+    currentScreenshots = images;
+    currentScreenshotIndex = 0;
+    let screenshotsHtml = ``
+    images.forEach(function (image, index){
+        if(index === 0){
+            screenshotsHtml += `
+            <button class="game__thumbnail is-active" type="button" aria-pressed="true" aria-label="Показать изображение 1">
+                <img src="${image}" alt="Скриншот">
+            </button>`
+        }
+        else {
+            screenshotsHtml += `
+            <button class="game__thumbnail" type="button" aria-label="Показать изображение ${index + 1}" aria-pressed="false">
+                <img src="${image}" alt="Скриншот">
+            </button>`
+        }
+    })
+    gamePageThumbnails.innerHTML = screenshotsHtml
+    gamePageImage.src = images[0];
+    }
+
 function renderPagination() {
     let totalPages = Math.ceil(store.getState().catalogView.count / 20);
     let paginationHtml = '';
@@ -1194,25 +1465,6 @@ function renderCatalog(games) {
     }
 
     return html;
-}
-
-function renderModalCard(game) {
-
-        const modalGame =  `
-                <article class="game-card game-card--featured game-card--modal" data-id="${game.id}">
-                    ${renderCover(game)}
-                    <div class="game-card__content">
-                        <h3 class="game-card__title">${escapeHTML(game.name)}</h3>
-                        <div class="game-card__meta">
-                            <span class="game-card__released">${escapeHTML(game.released)}</span>
-                            <span class="game-card__genre">${escapeHTML(getGenresOrPlatforms(game.genres))}</span>
-                            <span class="game-card__platform">${escapeHTML(getGenresOrPlatforms(game.platforms))}</span>
-                        </div>
-                    </div>
-                </article>
-            `;
-        return modalGame
-
 }
 
 function renderPlatformsOrGenresOptions(property, select) {
@@ -1379,6 +1631,66 @@ function normalizeGame(rawGame) {
         })
 
     return normalizedGame
+}
+
+function normalizeGameDetails(rawGame) {
+    let normalizedGameDetails = {
+
+    }
+    normalizedGameDetails.id = rawGame.id
+    normalizedGameDetails.name = rawGame.name
+    normalizedGameDetails.released = rawGame.released
+    normalizedGameDetails.background_image = getSafeImageUrl(rawGame.background_image)
+    normalizedGameDetails.rating = rawGame.rating
+    if(typeof rawGame.metacritic !== 'number') {
+        normalizedGameDetails.metacritic = null
+    }
+    else {
+        normalizedGameDetails.metacritic = rawGame.metacritic
+    }
+    let rawGameGenres = rawGame.genres ?? []
+    normalizedGameDetails.genres = rawGameGenres.map(function(genre) {
+    return genre.name
+    })
+    
+    let rawGamePlatforms = rawGame.platforms ?? []
+    normalizedGameDetails.platforms = rawGamePlatforms
+    .filter(function(platform) {
+        return platform.platform && platform.platform.name
+    })
+    .map(function(platform) {
+        return platform.platform.name
+    })
+
+    let rawGameDevelopers = rawGame.developers ?? []
+    normalizedGameDetails.developers = rawGameDevelopers.map(function(developer) {
+        return developer.name
+    })
+
+    let rawGamePublishers = rawGame.publishers ?? []
+    normalizedGameDetails.publishers = rawGamePublishers.map(function(publisher) {
+        return publisher.name
+    })
+
+
+    normalizedGameDetails.description = 
+    typeof rawGame.description_raw === 'string'
+        ? rawGame.description_raw.trim()
+        : '';
+
+    normalizedGameDetails.website = safeWebsiteUrl(rawGame.website)
+
+    return normalizedGameDetails
+}
+
+function isValidGameId(id) {
+    if(/^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id))) {
+        return true
+    }
+    else {
+
+        return false
+    }
 }
 
 function showGamesLoading() {
@@ -1647,6 +1959,26 @@ function getSafeImageUrl(url) {
     }
     catch(error) {
         return null;
+    }
+}
+
+function safeWebsiteUrl(rawUrl) {
+    if(typeof rawUrl !== 'string') {
+        return null
+    }
+    else {
+        try {
+            let url = new URL(rawUrl)
+            if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+                return null
+            }
+            else {
+                return url.href
+            }
+        }
+        catch {
+            return null
+        }
     }
 }
 
