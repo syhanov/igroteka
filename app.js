@@ -243,8 +243,27 @@ document.querySelectorAll('img[src]').forEach(function(img) {
 
 //Блок 2. Запуск
 
+function restoreSpaRedirect() {
+    let redirectUrl;
+
+    try {
+        redirectUrl = sessionStorage.getItem('igroteka:spa-redirect');
+    }
+    catch(error) {
+        return;
+    }
+
+    if(!redirectUrl) {
+        return;
+    }
+
+    history.replaceState(null, '',redirectUrl)
+    sessionStorage.removeItem('igroteka:spa-redirect');
+}
+
 async function init() {
     await apiAutoConnect()
+    restoreSpaRedirect()
     router.start()
     renderGamesState()
 }
