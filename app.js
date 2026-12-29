@@ -282,6 +282,10 @@ function restoreSpaRedirect() {
 }
 
 async function init() {
+    document.querySelectorAll('a[href="/"]').forEach(function(link) {
+        link.href = router.buildHref('catalog');
+    });
+
     await apiAutoConnect()
     restoreSpaRedirect()
     router.start()
@@ -376,17 +380,6 @@ firstPageButton.addEventListener('click', function() {
         }
     });
     searchGames();
-});
-
-catalog.addEventListener('click', function(event){
-
-    const card = event.target.closest('.game-card')
-    if(!card){
-        return
-    }
-    const id = card.dataset.id
-
-    router.navigate('/game/' + id);    
 });
 
 gamePageThumbnails.addEventListener('click', function(event) {
