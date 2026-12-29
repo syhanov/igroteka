@@ -152,9 +152,15 @@ store.subscribe(function(next, prev) {
     if(next.gameView !== prev.gameView) {
         renderGameState(next.gameView.status);
     }
+    if(next.gameView.status === 'success') {
+        updateDocumentTitle({
+            name: 'game'
+        });
+    }
 });
 
 function handleRoute(route) {
+    updateDocumentTitle(route);
     switchScreen(route.name)
     if(route.name === 'catalog'|| route.name === 'not-found') {
         cancelGameDetails()
@@ -201,7 +207,7 @@ function switchScreen(screenName) {
         notFound.classList.add('is-hidden')
         gameScreen .classList.remove('is-hidden')
     }
-    else if (route.name === 'not-found') {
+    else if (screenName === 'not-found') {
         notFound.classList.remove('is-hidden')
         gameScreen .classList.add('is-hidden')
         catalogScreen .classList.add('is-hidden')
@@ -210,7 +216,7 @@ function switchScreen(screenName) {
 
 function renderGameState(status) {
     let gameState = document.querySelector('.game__state');
-    let gameContent = document.querySelector('.game__content');
+    let gameContent = document.querySelector('.game');
 
     let loading = document.querySelector('.game__state-panel--loading');
     let error = document.querySelector('.game__state-panel--error');
@@ -1072,14 +1078,48 @@ async function loadGameDetails(id) {
 function renderGameContent(game){
     gamePageTitle.textContent = game.name
     gamePageRating.textContent = `RAWG ★ ${game.rating} / 5`
-    gamePageMetacritic.textContent = `Metacritic ${game.metacritic}`
-    gamePageButton.href = game.website
     gamePageMainDescription.textContent = game.description
     gamePageReleased.textContent = game.released.split('-').reverse().join('.')
     gamePageDeveloper.textContent = game.developers.join(', ')
     gamePagePublisher.textContent = game.publishers.join(', ')
     renderBadges(gamePageGenresList, game.genres)
     renderBadges(gamePagePlatformsList, game.platforms)
+    if(game.website) {
+    gamePageButton.href = game.website;
+    gamePageButton.classList.remove('is-hidden');
+    }
+    else {
+        gamePageButton.removeAttribute('href');
+        gamePageButton.classList.add('is-hidden');
+    }
+
+    if(game.metacritic !== null && game.metacritic !== undefined) {
+    gamePageMetacritic.textContent = `Metacritic ${game.metacritic}`;
+    gamePageMetacritic.classList.remove('is-hidden');
+    }
+    else {
+        gamePageMetacritic.classList.add('is-hidden');
+    }
+}
+
+function updateDocumentTitle(route) {
+    switch(route.name) {
+        case 'catalog':
+            document.title = 'Игротека — Каталог игр';
+            break;
+
+        case 'game':
+            let game = store.getState().gameView.game;
+
+            document.title = game
+                ? `${game.name} — Игротека`
+                : 'Загрузка игры — Игротека';
+            break;
+
+        case 'not-found':
+            document.title = 'Страница не найдена — Игротека';
+            break;
+    }
 }
 
 function renderBadges(container, items) {
@@ -1437,6 +1477,7 @@ function renderCover(game) {
 function renderCard(game) {
 
     return `
+            <a class="game-card__link" href="${router.buildHref('game', {id: game.id})}">
                 <article class="game-card game-card--catalog" data-id="${game.id}">
                     ${renderCover(game)}
                     <div class="game-card__content">
@@ -1448,6 +1489,7 @@ function renderCard(game) {
                         </div>
                     </div>
                 </article>
+            </a>
             `;
 };
 

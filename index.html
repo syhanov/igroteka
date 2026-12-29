@@ -508,8 +508,8 @@
             </section>
         </div>
         <div id="game-screen" class="">
-            <div class="game__state" aria-live="polite">
-                <section class="game__state-panel game__state-panel--loading">
+            <div class="game__state is-hidden" aria-live="polite">
+                <section class="game__state-panel game__state-panel--loading is-hidden">
                     <div class="game__state-icon game__state-icon--loading">
                         <span class="game__spinner" aria-hidden="true"></span>
                     </div>
@@ -562,12 +562,11 @@
                         ← К каталогу
                     </a>
                 </section>
-
             </div>
-            <a class="game__back-link" href="/">
-                ← Вернуться в каталог
-            </a>
-            <section class="game">
+            <section class="game is-hidden">
+                    <a class="game__back-link" href="/">
+                        ← Вернуться в каталог
+                    </a>
                     <div class="game__header">
                         <h1 class="game__title"></h1>
                         <a
@@ -658,7 +657,7 @@
                 Страница не найдена
             </h2>
             <p class="not-found__desctiption">Запрошенный маршрут не существует или был перемещён. Вернитесь в каталог игр, чтобы продолжить.</p>
-            <a class="not-found__button">← К каталогу</a>
+            <a class="not-found__button" href="/">← К каталогу</a>
         </div>
     </main>
     <footer class="site-footer">
