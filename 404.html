@@ -3,150 +3,29 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>igroteka</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200..800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles/styles.css">
-    <script src="store.js" defer></script>
-    <script src="router.js" defer></script>
-    <script src="app.js" defer></script>
-    <script src="tests.js" defer></script>
+    <title>Document</title>
 </head>
 <body>
-    <header class="site-header">
-        <nav class="site-nav">
-            <div class="site-nav__brand">
-                <div class="logo">
-                    <img src="styles/assets/ulicons/GameRankLogo.png" alt="лого GameRank" class="logo__image" width="40" height="40">
-                    <span class="logo__title">GameRank</span>
-                </div>
-                <ul class="site-nav__list">
-                    <li class="site-nav__item"><a href="#o_nas" class="site-nav__link"><span class="site-nav__text">О проекте</span></a></li>
-                    <li class="site-nav__item"><a href="#reviews" class="site-nav__link"><span class="site-nav__text">Отзывы</span></a></li>
-                    <li class="site-nav__item"><a href="#allgames" class="site-nav__link"><span class="site-nav__text">Все игры</span></a></li>
-                    <li class="site-nav__item"><a href="magazine.html" class="site-nav__link"><span class="site-nav__text">Статьи</span></a></li>
-                </ul>
-            </div>
-            <div class="site-nav__actions">
-                <button class="site-nav__search"><img src="styles/assets/ulicons/Icon.png" alt="Кнопка поиска по сайту" class="site-nav__icon" width="18" height="18"></button>
-                <button class="site-nav__subscribe">подписаться</button>
-            </div>
-        </nav>
-    </header>
-    <main>
-        <section class="game">
-            <section class="game__slider">
-                    <div class="game__ratings">
-                        <span class="game__rating">RAWG ★ 4.8 / 5</span>
-                        <span class="game__metacritic">Metacritic 96</span>
-                    </div>
-                    <div class="game__gallery">
-                        <button
-                            class="game__arrow game__arrow--prev"
-                            type="button"
-                            aria-label="Предыдущее изображение"
-                        >
-                            ‹
-                        </button>
-                        <img class="game__image" src="" alt="">
-                        <button
-                            class="game__arrow game__arrow--next"
-                            type="button"
-                            aria-label="Следующее изображение"
-                        >
-                            ›
-                        </button>
-                    </div>
-                    <div class="game__thumbnails">
-                        <button class="game__thumbnail is-active" type="button"
-                            aria-label="Показать изображение 1"
-                            aria-pressed="true">
-                            <img src="" alt="">
-                        </button>
-                        <button class="game__thumbnail" type="button"
-                            aria-label="Показать изображение 2"
-                            aria-pressed="false">
-                            <img src="" alt="">
-                        </button>
-                        <button class="game__thumbnail" type="button"
-                            aria-label="Показать изображение 3"
-                            aria-pressed="false">
-                            <img src="" alt="">
-                        </button>
-                    </div>
-            </section>
-            <section class="game__content">
-                <div class="game__header">
-                    <h1 class="game__title">Elden Ring</h1>
-                    <button class="game__button">Официальный сайт игры</button>
-                </div>
-                <div class="game__details">
-                    <div class="game__description">
-                        <h2 class="descritpion__label"><span class="description__dot"></span>Описание</h2>
-                        <p class="description__main">Восстань, погасшая душа! Междуземье ждёт своего нового повелителя. Пусть благодать приведёт тебя к Кольцу Элден, и да восстановишь ты его, став Владыкой Элдена.</p>
-                        <p class="description__sub">Огромный мир, где открытые поля сменяются мрачными подземельями и величественными замками, созданными вручную. Исследуйте его пешком или верхом на Потоке, сражайтесь с полубогами, осваивайте сотни видов оружия, заклинаний и навыков, чтобы проложить собственный путь к трону.</p>
-                    </div>
-                    <div class="game__info-badge">
-                        <div class="badge__top">
-                            <p class="top__title">Детали игры</p>
-                            <p class="top__subscribe">RAWG / IGDB</p>
-                        </div>
-                        <div class="badge__mid">
-                            <div class="badge__released">
-                                <span class="badge__img-wrapper"><img src="styles/assets/ulicons/released__badge__icon.png" alt=""><p class="released__title">Дата выхода</p></span>     
-                                <p class="released__content">25.02.2022</p>        
-                            </div>
-                            <div class="badge__developer">
-                                <span class="badge__img-wrapper"><img src="styles/assets/ulicons/developer__badge__icon.png" alt=""><p class="developer__title">Разработчики</p></span>
-                                <p class="developer__content">FromSoftware</p>
-                            </div>
-                            <div class="badge__publisher">
-                                <span class="badge__img-wrapper"><img src="styles/assets/ulicons/publisher__badge__icon.png" alt=""><p class="publisher__title">Издатели</p></span>
-                                <p class="publisher__content">Bandai Namco Entertainment</p>
-                            </div>
-                        </div>
-                        <div class="badge__bot">
-                            <div class="badge__genres">
-                                <p class="badge__title">Жанры</p>
-                                <div class="badge__cotent">
-                                    <span class="badge__content-item">Action</span>         
-                                    <span class="badge__content-item">Action</span>         
-                                    <span class="badge__content-item">Action</span>         
-                                    <span class="badge__content-item">Action</span>         
-                                </div>
-                            </div>
-                            <div class="badge__platforms">
-                                <p class="badge__title">Платформы</p>
-                                <div class="badge__cotent">
-                                    <span  class="badge__content-item">Action</span>
-                                    <span  class="badge__content-item">Action</span>
-                                    <span  class="badge__content-item">Action</span>
-                                    <span  class="badge__content-item">Action</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-        </section>
-        
-    </main>
-    <footer class="site-footer">
-        <div class="site-footer__content">
-            <div class="site-footer__wrapper">
-                <div class="logo logo--footer">
-                    <img src="styles/assets/ulicons/GameRankLogo.png" alt="лого GameRank" width="40" height="40">
-                    <span class="logo__title">GameRank</span>
-                </div>
-                <p class="site-footer__info">*Данные об играх предоставлены RAWG.</p>
-            </div> 
-            <ul class="site-footer__list">
-                <li><a href="privacy-policy.html" class="site-footer__link">privacy Policy</a></li>
-                <li><a href="terms.html" class="site-footer__link">terms of service</a></li>
-                <li><a href="https://t.me/qop_qop_qop" class="site-footer__link">contact</a></li>
-                <li><a href="https://github.com/syhanov/igroteka" class="site-footer__link site-footer__link--button"><img src="styles/assets/ulicons/repoicon.png" alt="" width="15" height="9"><span>repository</span></a></li>
-            </ul>
-   
-        </div>
-    </footer>
+    <script>
+        let segments = location.pathname.split('/').filter(Boolean);
+        let BASE_PATH
+        if(location.hostname.endsWith('github.io')) {
+            BASE_PATH = '/' + segments[0]
+        }
+        else {
+            BASE_PATH = ''
+        }
+        let baseUrl = location.origin + BASE_PATH + '/'
+        try {
+            sessionStorage.setItem('igroteka:spa-redirect', location.pathname + location.search + location.hash)
+        }
+        catch(error) {
+            // Хранилище недоступно — продолжаем без сохранения маршрута.
+        }
+        location.replace(baseUrl)
+        </script>
+    <noscript>
+        <a href="/igroteka/">Вернуться в каталог игр</a>
+    </noscript>
+</body>
+</html>
