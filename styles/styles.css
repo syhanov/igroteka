@@ -1474,15 +1474,20 @@ main {
 
 .game__header {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
+    flex-direction: column;
     gap: 20px;
 }
 .game__title {
-    font-size: 50px;
+    font-size: 35px;
     font-weight: 900;
     margin: 0;
     color: #E5E2E1;
+}
+.badge__genres-list ,
+.badge__platforms-list {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
 }
 .game__button {
     display: inline-flex;
@@ -1585,6 +1590,8 @@ main {
     font-size: 13px;
 }
 .badge__content-item {
+    display: inline-block;
+    white-space: nowrap;
     font-size: 13px;
     font-weight: 500;
     padding: 4px 12px;
@@ -2014,6 +2021,14 @@ main {
 }
 /*Изначально брейкпоинт был запланирован на 680 px с учётом будущих возможностей. Позже я увеличил его значение  на 40 px, чтобы объединить несколько изменений в одном медиазапросе и избежать создания отдельного брейкпоинта для этого списка. Благодаря этому форма поиска и футер корректно отображаются при увеличенной ширине экрана.*/
 @media (min-width:753px) {
+    .game__title {
+        font-size: 50px;
+    }
+    .game__header {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;    
+    }
         .game__slider {
         margin-bottom: 24px;
     }
