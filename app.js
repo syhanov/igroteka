@@ -244,21 +244,41 @@ document.querySelectorAll('img[src]').forEach(function(img) {
 //Блок 2. Запуск
 
 function restoreSpaRedirect() {
-    let redirectUrl;
+    let saved;
 
     try {
-        redirectUrl = sessionStorage.getItem('igroteka:spa-redirect');
+        saved = sessionStorage.getItem('igroteka:spa-redirect');
+        sessionStorage.removeItem('igroteka:spa-redirect');
     }
     catch(error) {
         return;
     }
 
-    if(!redirectUrl) {
+    if(!saved) {
         return;
     }
 
-    history.replaceState(null, '',redirectUrl)
-    sessionStorage.removeItem('igroteka:spa-redirect');
+    let targetUrl;
+
+    try {
+        targetUrl = new URL(saved, location.origin);
+    }
+    catch(error) {
+        return;
+    }
+
+    if(targetUrl.origin !== location.origin) {
+        return;
+    }
+
+    let isAppPath = targetUrl.pathname === BASE_PATH ||
+        targetUrl.pathname.startsWith(BASE_PATH + '/');
+
+    if(!isAppPath) {
+        return;
+    }
+
+    history.replaceState(null, '', targetUrl);
 }
 
 async function init() {
