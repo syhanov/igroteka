@@ -100,6 +100,7 @@ const gamePageNextButton = document.querySelector('.game__arrow--next');
 let currentScreenshotIndex = 0;
 let currentScreenshot = []
 
+const gameReconnectButton = document.getElementById('game-retry-button')
 
 const API_BASE_URL = 'https://api.rawg.io/api/';
 
@@ -577,6 +578,13 @@ nextPageButtonArrow.addEventListener('click', function() {
     }
 })
 
+gameReconnectButton.addEventListener('click', function() {
+    let state = store.getState()
+    let id = state.gameView.gameId
+
+    loadGameDetails(id)
+})
+
 function handleSliderMediaChange() {
     updateSliderCardClasses();
 
@@ -1050,6 +1058,7 @@ async function loadGameDetails(id) {
     store.setState({
         gameView: {
             status: 'loading',
+            gameId: id,
             game: null,
             error: null,
             screenshots: []
@@ -1068,6 +1077,7 @@ async function loadGameDetails(id) {
         store.setState({
             gameView: {
                 status: 'success',
+                gameId: id,
                 game: game,
                 error: null,
                 screenshots: screenshots
@@ -1095,6 +1105,7 @@ async function loadGameDetails(id) {
             store.setState({
                 gameView: {
                     status: 'error',
+                    gameId: id,
                     game: null,
                     error: error,
                     screenshots: []
