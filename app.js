@@ -265,7 +265,16 @@ function renderGameState(status) {
 document.querySelectorAll('img[src]').forEach(function(img) {
     img.src = resolveAssetUrl(img.getAttribute('src'))
 })
+document.querySelectorAll('source[srcset]').forEach(function(source) {
+    let srcset = source.getAttribute('srcset');
 
+    source.setAttribute('srcset', srcset.replace(
+        /styles\/assets\/[^\s,]+/g,
+        function(path) {
+            return resolveAssetUrl(path);
+        }
+    ));
+});
 //Блок 2. Запуск
 
 function restoreSpaRedirect() {
