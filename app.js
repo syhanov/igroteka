@@ -423,13 +423,6 @@ function showScreenshot(index) {
     allThumbnails[index].setAttribute('aria-pressed', 'true')
 }
 
-document.addEventListener('keydown', function(event){
-    if(event.key === 'Escape' && overlay.classList.contains('is-open')){
-        overlay.classList.remove('is-open')
-        return
-    }
-})
-
 input.addEventListener('keydown', function(event){
         if(event.key === 'Escape'){
         cancelPendingSearch()
