@@ -152,11 +152,12 @@ store.subscribe(function(next, prev) {
     }
     if(next.gameView !== prev.gameView) {
         renderGameState(next.gameView.status);
-    }
-    if(next.gameView.status === 'success') {
-        updateDocumentTitle({
-            name: 'game'
-        });
+
+        if(next.gameView.status === 'success') {
+            updateDocumentTitle({
+                name: 'game'
+            });
+        }
     }
 });
 
