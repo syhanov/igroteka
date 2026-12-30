@@ -394,6 +394,7 @@ gamePageThumbnails.addEventListener('click', function(event) {
 
 gamePageNextButton.addEventListener('click', function() {
     if (currentScreenshots.length === 0) return;
+    
     if (currentScreenshotIndex < currentScreenshots.length - 1) {
     showScreenshot(currentScreenshotIndex + 1);
     }
@@ -403,6 +404,7 @@ gamePageNextButton.addEventListener('click', function() {
 })
 gamePagePrevButton.addEventListener('click', function() {
     if (currentScreenshots.length === 0) return;
+    
     if (currentScreenshotIndex > 0) {
     showScreenshot(currentScreenshotIndex - 1);
     }
@@ -1768,7 +1770,7 @@ function normalizeGameDetails(rawGame) {
     normalizedGameDetails.description = 
     typeof rawGame.description_raw === 'string'
         ? rawGame.description_raw.trim()
-        : '';
+        : 'Описание отсутствует';
 
     normalizedGameDetails.website = safeWebsiteUrl(rawGame.website)
 
