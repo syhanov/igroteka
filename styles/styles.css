@@ -602,38 +602,6 @@ main {
     font-size: 14px;
     color: #E5E2E1;
 }
-.modal-overlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 1000;
-    align-items: center;
-    justify-content: center;
-    background-color: rgba(0, 0, 0, 0.7);
-}
-.modal-overlay.is-open {
-    display: flex;
-}
-.modal {
-    position: relative;
-    width: min(900px, 90%);
-    max-height: 90dvh;
-    overflow-y: auto;
-    padding: 24px;
-    background-color: #131418;
-    border-radius: 12px;
-}
-.modal__close {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    border: 0;
-    background: transparent;
-    font-size: 30px;
-    color: white;
-    cursor: pointer;
-    z-index: 2000;
-}
 .site-footer__link--button{
     display: flex;
     align-items: center;
@@ -692,20 +660,6 @@ main {
     color: #b9cacb;
     font-size: 0.75rem;
     margin-bottom: 0;
-}
-.game-card--modal .game-card__title {
-    font-size: 1.5rem;
-}
-.game-card--modal .game-card__meta {
-    font-size: 0.875rem;
-}
-.game-card--modal .game-card__platform {
-    white-space: wrap;
-    min-width: 0;
-    font-size: 0.6875rem;
-}
-.game-card--modal {
-    gap: 0;
 }
 .game-card--slider .game-card__description {
     display: none;
@@ -2129,12 +2083,6 @@ main {
     }
     .catalog__wrong-key-wrapper {
         padding: 64px 0 88px;
-    }
-    .game-card--modal .game-card__meta {
-    font-size: 1rem;
-    }
-    .game-card--modal .game-card__title {
-    font-size: 2rem;
     }
     .features-list {
         flex-direction: row;

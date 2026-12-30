@@ -162,6 +162,7 @@ store.subscribe(function(next, prev) {
 
 function handleRoute(route) {
     updateDocumentTitle(route);
+    setApiRequiredScreen(false);
     switchScreen(route.name)
     if(route.name === 'catalog'|| route.name === 'not-found') {
         cancelGameDetails()
@@ -177,10 +178,20 @@ function handleRoute(route) {
                 }
             })
         }
+        else if(!store.getState().apiKey) {
+            switchScreen('catalog');
+            setApiRequiredScreen(true);
+            return;
+        }
         else {
-            loadGameDetails(route.params.id)
+            switchScreen('game');
+            loadGameDetails(route.params.id);
         }
     }
+}
+
+function setApiRequiredScreen(isRequired) {
+    catalogScreen.classList.toggle('is-api-required', isRequired);
 }
 
 const router = new Router({
