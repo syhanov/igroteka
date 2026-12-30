@@ -163,7 +163,7 @@ store.subscribe(function(next, prev) {
 function handleRoute(route) {
     updateDocumentTitle(route);
     setApiRequiredScreen(false);
-    switchScreen(route.name);
+    switchScreen(route.name); 
 
     if (route.name === 'not-found') {
         cancelGameDetails();
@@ -213,10 +213,12 @@ const router = new Router({
     onRoute: handleRoute
 }); 
 
-document.querySelectorAll('#game-back-link, #game-back-link-not-found')
-    .forEach(function(link) {
-        link.href = router.toHref('/');
-    });
+function updateGameBackLinks(url) {
+    document.querySelectorAll('.game__back-link')
+        .forEach(function(link) {
+            link.href = url;
+        });
+}
 
 function switchScreen(screenName) {
     if(screenName === 'catalog') {
@@ -858,7 +860,6 @@ async function connectToApi(apiKey) {
 async function searchGames() {
     let currentVersion = requestVersion;
     let currentState = {...store.getState().catalogQuery};   
-    console.log('SEARCH STATE:', currentState); 
     updateUrl(store.getState().catalogQuery);
     if(searchController) {
         searchController.abort()
@@ -872,11 +873,7 @@ async function searchGames() {
         let apiKey = store.getState().apiKey
         let dictionariesStore = store.getState().dictionaries
         let url = createGameUrl(currentState, apiKey, dictionariesStore.genres, dictionariesStore.platforms)
-        console.log('GAMES URL:', url.toString());
-        store.setState({
-            lastCatalogUrl: url
-        });
-        let data = await fetchData(store.getState().lastCatalogUrl, controller.signal)
+        let data = await fetchData(url, controller.signal)
         data = validatePaginatedResponse(data);
         console.log('RAWG RESULTS:', data.results.slice(0, 10).map(function(game) {
             return game.name;
@@ -1723,6 +1720,14 @@ function updateUrl(state) {
     const newUrl = createUrlFromState(state, location.href);
 
     history.replaceState(null, '', newUrl);
+
+    const catalogUrl = location.pathname + location.search;
+
+    store.setState({
+        lastCatalogUrl: catalogUrl
+    });
+
+    updateGameBackLinks(catalogUrl);
 }
 
 //Блок 5. Чистая прикладная логика

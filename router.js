@@ -201,6 +201,10 @@ class Router{
         if(appPath === null) {
             return
         }
+console.log('CLICK HREF:', link.href);
+console.log('CLICK SEARCH:', link.search);
+console.log('NAVIGATE ARG:', appPath + link.search);
+
         event.preventDefault()
         this.navigate(appPath + link.search)
     }
