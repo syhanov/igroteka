@@ -57,7 +57,7 @@ class Router{
         return appPathWithSearch
     }
 
-    createLink({ to, params, query, text, className }) {
+    createLink({ to, params, query, text, className = '' }) {
         let link = document.createElement('a');
         let href
         if(to[0] === '/') {
@@ -201,10 +201,6 @@ class Router{
         if(appPath === null) {
             return
         }
-console.log('CLICK HREF:', link.href);
-console.log('CLICK SEARCH:', link.search);
-console.log('NAVIGATE ARG:', appPath + link.search);
-
         event.preventDefault()
         this.navigate(appPath + link.search)
     }
