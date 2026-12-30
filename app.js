@@ -163,22 +163,32 @@ store.subscribe(function(next, prev) {
 function handleRoute(route) {
     updateDocumentTitle(route);
     setApiRequiredScreen(false);
-    switchScreen(route.name)
-    if(route.name === 'catalog'|| route.name === 'not-found') {
-        cancelGameDetails()
+    switchScreen(route.name);
+
+    if (route.name === 'not-found') {
+        cancelGameDetails();
     }
-    else if(route.name === 'game') {
-        if(!isValidGameId(route.params.id)) {
-            cancelGameDetails()
+    else if (route.name === 'catalog') {
+        cancelGameDetails();
+
+        let state = store.getState();
+
+        if (state.apiKey && state.authStatus !== 'connected') {
+            connectToApi(state.apiKey);
+        }
+    }
+    else if (route.name === 'game') {
+        if (!isValidGameId(route.params.id)) {
+            cancelGameDetails();
             store.setState({
                 gameView: {
                     status: 'not-found',
                     game: null,
                     error: null
                 }
-            })
+            });
         }
-        else if(!store.getState().apiKey) {
+        else if (!store.getState().apiKey) {
             switchScreen('catalog');
             setApiRequiredScreen(true);
             return;
@@ -298,7 +308,7 @@ async function init() {
         link.href = router.buildHref('catalog');
     });
 
-    await apiAutoConnect()
+    apiAutoConnect()
     restoreSpaRedirect()
     router.start()
     renderGamesState()
@@ -696,12 +706,6 @@ function apiAutoConnect() {
     store.setState({
         apiKey: apiKey 
     })
-    if(apiKey) {
-        return connectToApi(apiKey)
-    }
-    else {
-        return
-    }
 }
 
 function deleteApiKey() {
