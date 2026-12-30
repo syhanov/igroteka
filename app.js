@@ -393,6 +393,7 @@ gamePageThumbnails.addEventListener('click', function(event) {
 });
 
 gamePageNextButton.addEventListener('click', function() {
+    if (currentScreenshots.length === 0) return;
     if (currentScreenshotIndex < currentScreenshots.length - 1) {
     showScreenshot(currentScreenshotIndex + 1);
     }
@@ -401,6 +402,7 @@ gamePageNextButton.addEventListener('click', function() {
     }
 })
 gamePagePrevButton.addEventListener('click', function() {
+    if (currentScreenshots.length === 0) return;
     if (currentScreenshotIndex > 0) {
     showScreenshot(currentScreenshotIndex - 1);
     }
@@ -1104,7 +1106,11 @@ function renderGameContent(game){
     gamePageTitle.textContent = game.name
     gamePageRating.textContent = `RAWG ★ ${game.rating} / 5`
     gamePageMainDescription.textContent = game.description
-    gamePageReleased.textContent = game.released.split('-').reverse().join('.')
+    if (game.released) {
+        gamePageReleased.textContent = game.released.split('-').reverse().join('.')
+    } else {
+        gamePageReleased.textContent = 'Дата неизвестна'
+    }    
     gamePageDeveloper.textContent = game.developers.join(', ')
     gamePagePublisher.textContent = game.publishers.join(', ')
     renderBadges(gamePageGenresList, game.genres)
@@ -1411,11 +1417,16 @@ function renderGameScreenshots(screenshots) {
         fragment.append(button)
     })
     gamePageThumbnails.replaceChildren(fragment)
+    let hasImages = safeImages.length > 0
+    gamePageThumbnails.hidden = !hasImages
+    gamePagePrevButton.hidden = !hasImages
+    gamePageNextButton.hidden = !hasImages
+
 
     if (safeImages.length > 0) {
         gamePageImage.src = safeImages[0]
     } else {
-        gamePageImage.removeAttribute('src')
+        gamePageImage.src = resolveAssetUrl('styles/assets/covers/src/no-image.png')
     }
 }
 
