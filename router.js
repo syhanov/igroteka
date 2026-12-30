@@ -181,17 +181,17 @@ class Router{
 
     #handleDocumentClick(event) {
         let link = event.target.closest('a');
+        if (!link) {
+            return;
+        }
+        if (!shouldHandleLinkClick(event, link)) {
+            return;
+        }
         if (
             link.hash &&
             link.pathname === location.pathname &&
             link.search === location.search
         ) {
-            return;
-        }
-        if (!link) {
-            return;
-        }
-        if (!shouldHandleLinkClick(event, link)) {
             return;
         }
         if (link.pathname.endsWith('.html')) {

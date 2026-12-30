@@ -1148,11 +1148,15 @@ function updateDocumentTitle(route) {
 }
 
 function renderBadges(container, items) {
-    let html = ``
+    let fragment = document.createDocumentFragment()
     for(let item of items) {
-        html += `<span class="badge__content-item">${item}</span>`
+        let badge = document.createElement('span')
+        badge.className = 'badge__content-item'
+        badge.textContent = item
+
+        fragment.append(badge)
     }
-    container.innerHTML = html
+    container.replaceChildren(fragment)
 }
 
 function cancelGameDetails() {
@@ -1384,26 +1388,36 @@ function renderGameScreenshots(screenshots) {
     let images = screenshots.length > 0
         ? screenshots
         : [store.getState().gameView.game.background_image];
-    currentScreenshots = images;
+    let safeImages = images.map(getSafeImageUrl).filter(Boolean)
+    currentScreenshots = safeImages;
     currentScreenshotIndex = 0;
-    let screenshotsHtml = ``
-    images.forEach(function (image, index){
-        if(index === 0){
-            screenshotsHtml += `
-            <button class="game__thumbnail is-active" type="button" aria-pressed="true" aria-label="Показать изображение 1">
-                <img src="${image}" alt="Скриншот">
-            </button>`
-        }
-        else {
-            screenshotsHtml += `
-            <button class="game__thumbnail" type="button" aria-label="Показать изображение ${index + 1}" aria-pressed="false">
-                <img src="${image}" alt="Скриншот">
-            </button>`
-        }
+    let fragment = document.createDocumentFragment()
+
+    safeImages.forEach(function (image, index) {
+        let button = document.createElement('button')
+        button.className = index === 0
+            ? 'game__thumbnail is-active'
+            : 'game__thumbnail'
+
+        button.type = 'button'
+        button.setAttribute('aria-pressed', index === 0 ? 'true' : 'false')
+        button.setAttribute('aria-label', `Показать изображение ${index + 1}`)
+
+        let img = document.createElement('img')
+        img.src = image
+        img.alt = 'Скриншот'
+
+        button.append(img)
+        fragment.append(button)
     })
-    gamePageThumbnails.innerHTML = screenshotsHtml
-    gamePageImage.src = images[0];
+    gamePageThumbnails.replaceChildren(fragment)
+
+    if (safeImages.length > 0) {
+        gamePageImage.src = safeImages[0]
+    } else {
+        gamePageImage.removeAttribute('src')
     }
+}
 
 function renderPagination() {
     let totalPages = Math.ceil(store.getState().catalogView.count / 20);
