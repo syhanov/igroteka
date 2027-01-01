@@ -89,33 +89,38 @@ class Router{
     }
 
     #matchRoute(appPath) {
-        if(appPath === '/') {
-            return {
-                name: 'catalog',
-                params: {}
-            }
-        }
-        if(appPath.endsWith('/')) {
-            appPath = appPath.slice(0, -1)
-        }
-        let match = appPath.match(/^\/game\/([^/]+)$/);
-        if(match) {
-            try {
-                let id = decodeURIComponent(match[1])
-                return {
-                    name: 'game',
-                    params: {
-                        id: id
+        for (let [name, routePath] of Object.entries(this.#routes)) {
+            let paramNames = [];
+
+            let regexPath = routePath.replace(/:([^/]+)/g, function(match, paramName) {
+                paramNames.push(paramName);
+                return '([^/]+)';
+            });
+
+            let regex = new RegExp('^' + regexPath + '$');
+            let match = appPath.match(regex);
+
+            if (match) {
+                let params = {};
+
+                for (let i = 0; i < paramNames.length; i++) {
+                    try {
+                        params[paramNames[i]] = decodeURIComponent(match[i + 1]);
+                    } catch (error) {
+                        return {
+                            name: 'not-found',
+                            params: {}
+                        };
                     }
-                };
-            }
-            catch {
+                }
+
                 return {
-                    name: 'not-found',
-                    params: {}
+                    name: name,
+                    params: params
                 };
             }
         }
+
         return {
             name: 'not-found',
             params: {}
